@@ -214,15 +214,15 @@ flowchart TB
 
 | Layer | Location | Responsibility |
 |:---|:---|:---|
-| Entry point | [`src/main.rs`](../../src/main.rs) | Bind `0.0.0.0:8080`, print local/LAN URLs, graceful shutdown on Ctrl+C/SIGTERM. |
-| Web | [`src/web/`](../../src/web) | Routes, auth middleware, sessions, CSRF, flash messages, HTML rendering, concurrency fingerprints. |
-| Templates/static | [`templates/`](../../templates), [`static/`](../../static) | Minijinja HTML templates, responsive CSS, progressive JavaScript. |
-| Controllers | [`src/controller/`](../../src/controller) | Orchestrate form/work flows and state decisions over the repository. |
-| Repository | [`src/repository/`](../../src/repository) | Data-access contract and implementation coordinating DAOs. |
-| Domain model | [`src/model/`](../../src/model) | Entities, enums, validations, pricing, capacity, state machine, responsible-party rules. |
-| DAO | [`src/dao/`](../../src/dao) | Parameterized SQL, row mapping, transactions, capacity locks, row locks. |
-| Config | [`src/config/`](../../src/config) | MariaDB connection settings from environment variables. |
-| Legacy UI | [`src/ui/`](../../src/ui) | Original macroquad desktop interface. Kept for reference; not started by `main.rs`. |
+| Entry point | [`src/main.rs`](../src/main.rs) | Bind `0.0.0.0:8080`, print local/LAN URLs, graceful shutdown on Ctrl+C/SIGTERM. |
+| Web | [`src/web/`](../src/web) | Routes, auth middleware, sessions, CSRF, flash messages, HTML rendering, concurrency fingerprints. |
+| Templates/static | [`templates/`](../templates), [`static/`](../static) | Minijinja HTML templates, responsive CSS, progressive JavaScript. |
+| Controllers | [`src/controller/`](../src/controller) | Orchestrate form/work flows and state decisions over the repository. |
+| Repository | [`src/repository/`](../src/repository) | Data-access contract and implementation coordinating DAOs. |
+| Domain model | [`src/model/`](../src/model) | Entities, enums, validations, pricing, capacity, state machine, responsible-party rules. |
+| DAO | [`src/dao/`](../src/dao) | Parameterized SQL, row mapping, transactions, capacity locks, row locks. |
+| Config | [`src/config/`](../src/config) | MariaDB connection settings from environment variables. |
+| Legacy UI | [`src/ui/`](../src/ui) | Original macroquad desktop interface. Kept for reference; not started by `main.rs`. |
 
 ### Request lifecycle
 
@@ -294,9 +294,9 @@ All routes except `/login` and static assets are protected by the session middle
 
 ### Frontend
 
-- **Server-side rendering** with Minijinja 2 and auto-escaping; 16 templates in [`templates/`](../../templates).
-- **Responsive CSS** in [`static/app.css`](../../static/app.css): CSS variables, grid cards, scrollable tables, mobile breakpoint at 760 px.
-- **Progressive JS** in [`static/app.js`](../../static/app.js):
+- **Server-side rendering** with Minijinja 2 and auto-escaping; 16 templates in [`templates/`](../templates).
+- **Responsive CSS** in [`static/app.css`](../static/app.css): CSS variables, grid cards, scrollable tables, mobile breakpoint at 760 px.
+- **Progressive JS** in [`static/app.js`](../static/app.js):
   - confirmation dialog for delete forms (`data-confirm`);
   - submit button disabled state with `Procesando...`;
   - conditional fields for prosthesis type and responsible party;
@@ -456,7 +456,8 @@ Presione Ctrl+C para detener el servidor.
 │   ├── dao/                     # MariaDB DAO implementations + SQL helpers
 │   ├── web/                     # Axum handlers, auth, sessions, CSRF, render
 │   ├── ui/                      # Legacy macroquad desktop UI (inactive)
-│   └── readme/                  # This README and SVG banner
+│   ├── assets/                  # SVG banner used by this README
+│   └── README.md                # This file
 ├── templates/                   # 16 Minijinja HTML templates (Spanish UI)
 ├── static/
 │   ├── app.css                  # Responsive styles
