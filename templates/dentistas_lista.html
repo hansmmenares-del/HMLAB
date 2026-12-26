@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Dentistas</h1>
+    <p class="muted">Dentistas asociados a las clínicas del laboratorio.</p>
+  </div>
+  <a class="btn btn-primario" href="/dentistas/nuevo">Nuevo dentista</a>
+</div>
+
+{% if dentistas %}
+<div class="tabla-contenedor">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre completo</th>
+        <th>Teléfono</th>
+        <th>Clínica</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in dentistas %}
+      <tr>
+        <td>{{ d.id }}</td>
+        <td>{{ d.nombre_completo }}</td>
+        <td>{% if d.telefono %}{{ d.telefono }}{% else %}—{% endif %}</td>
+        <td>{{ d.clinica_nombre }} (ID {{ d.clinica_id }})</td>
+        <td class="acciones-celda">
+          <a class="btn btn-small" href="/dentistas/{{ d.id }}/editar">Editar</a>
+          <form method="post" action="/dentistas/{{ d.id }}/eliminar" class="en-linea" data-confirm="¿Eliminar al dentista {{ d.nombre_completo }}?">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <input type="hidden" name="version" value="{{ d.huella }}">
+            <button type="submit" class="btn btn-small btn-peligro">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="vacio">No hay dentistas registrados.</p>
+{% endif %}
+{% endblock %}

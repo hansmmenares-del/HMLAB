@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iniciar sesión · Laboratorio Dental</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <h1>Laboratorio Dental</h1>
+    <p class="muted">Ingrese con su cuenta para continuar.</p>
+    {% if error %}
+    <div class="alert alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+    <form method="post" action="/login" class="formulario">
+      <div class="campo">
+        <label for="usuario">Usuario</label>
+        <input id="usuario" name="usuario" type="text" value="{{ usuario }}" autocomplete="username" autofocus required>
+      </div>
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <input id="clave" name="clave" type="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primario btn-ancho">Ingresar</button>
+    </form>
+  </main>
+</body>
+</html>

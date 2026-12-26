@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>{{ titulo }}</h1>
+    <p class="muted">{% if es_edicion %}ID {{ trabajo_id }}. El código no se modifica al editar.{% else %}Complete los datos del trabajo y su prótesis.{% endif %}</p>
+  </div>
+  <a class="btn btn-secundario" href="{% if es_edicion %}/trabajos/{{ trabajo_id }}{% else %}/trabajos{% endif %}">Volver</a>
+</div>
+
+<datalist id="lista-pacientes">
+  {% for p in sugerencias.pacientes %}<option value="{{ p.id }}">{{ p.nombre }} ({{ p.identificador }})</option>{% endfor %}
+</datalist>
+<datalist id="lista-clinicas">
+  {% for c in sugerencias.clinicas %}<option value="{{ c.id }}">{{ c.razon_social }}</option>{% endfor %}
+</datalist>
+<datalist id="lista-dentistas">
+  {% for d in sugerencias.dentistas %}<option value="{{ d.id }}">{{ d.nombre }} ({{ d.clinica_nombre }})</option>{% endfor %}
+</datalist>
+<datalist id="lista-trabajadores">
+  {% for t in sugerencias.trabajadores %}<option value="{{ t.id }}">{{ t.nombre }} ({{ t.funcion }})</option>{% endfor %}
+</datalist>
+
+<form method="post" action="{% if es_edicion %}/trabajos/{{ trabajo_id }}{% else %}/trabajos{% endif %}" class="formulario">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% if es_edicion %}<input type="hidden" name="version" value="{{ form.version }}">{% endif %}
+
+  <section class="panel">
+    <h2>Trabajo</h2>
+    <div class="grid-campos">
+      <div class="campo">
+        <label for="tipo">Tipo de prótesis *</label>
+        <select id="tipo" name="tipo">
+          <option value="">Seleccione...</option>
+          {% for t in opciones.tipos %}
+          <option value="{{ t }}" {% if form.tipo == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="codigo">Código *</label>
+        <input id="codigo" name="codigo" type="text" value="{{ form.codigo }}" placeholder="LAB-000001" {% if es_edicion %}readonly{% endif %}>
+        <p class="ayuda">Formato LAB-000001.</p>
+      </div>
+      <div class="campo">
+        <label for="estado_trabajo">Estado</label>
+        <select id="estado_trabajo" name="estado_trabajo">
+          {% for e in opciones.estados %}
+          <option value="{{ e }}" {% if form.estado_trabajo == e %}selected{% endif %}>{{ e }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="fecha_retiro">Fecha de retiro *</label>
+        <input id="fecha_retiro" name="fecha_retiro" type="date" value="{{ form.fecha_retiro }}">
+      </div>
+      <div class="campo">
+        <label for="hora_retiro">Hora de retiro</label>
+        <input id="hora_retiro" name="hora_retiro" type="time" value="{{ form.hora_retiro }}">
+        <p class="ayuda">Si queda vacía se usa 09:00.</p>
+      </div>
+      <div class="campo campo-ancho">
+        <label for="descripcion">Descripción *</label>
+        <textarea id="descripcion" name="descripcion" rows="2">{{ form.descripcion }}</textarea>
+      </div>
+      <div class="campo campo-ancho">
+        <label for="indicaciones">Indicaciones especiales</label>
+        <textarea id="indicaciones" name="indicaciones" rows="2">{{ form.indicaciones }}</textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Paciente</h2>
+    <div class="grid-campos">
+      <div class="campo">
+        <label for="id_paciente">ID paciente *</label>
+        <input id="id_paciente" name="id_paciente" type="number" list="lista-pacientes" value="{{ form.id_paciente }}">
+        <p class="ayuda">Si el ID no existe, se crea el paciente.</p>
+      </div>
+      <div class="campo">
+        <label for="identificador_paciente">Identificador en clínica *</label>
+        <input id="identificador_paciente" name="identificador_paciente" type="text" value="{{ form.identificador_paciente }}">
+      </div>
+      <div class="campo">
+        <label for="nombre_paciente">Nombre completo *</label>
+        <input id="nombre_paciente" name="nombre_paciente" type="text" value="{{ form.nombre_paciente }}">
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Clínica y dentista</h2>
+    <div class="grid-campos">
+      <div class="campo">
+        <label for="id_clinica">ID clínica *</label>
+        <input id="id_clinica" name="id_clinica" type="number" list="lista-clinicas" value="{{ form.id_clinica }}">
+        <p class="ayuda">Si el ID no existe, se crea la clínica.</p>
+      </div>
+      <div class="campo">
+        <label for="nombre_clinica">Razón social *</label>
+        <input id="nombre_clinica" name="nombre_clinica" type="text" value="{{ form.nombre_clinica }}">
+      </div>
+      <div class="campo">
+        <label for="direccion_clinica">Dirección</label>
+        <input id="direccion_clinica" name="direccion_clinica" type="text" value="{{ form.direccion_clinica }}">
+      </div>
+      <div class="campo">
+        <label for="comuna_clinica">Comuna</label>
+        <input id="comuna_clinica" name="comuna_clinica" type="text" value="{{ form.comuna_clinica }}">
+      </div>
+      <div class="campo">
+        <label for="id_dentista">ID dentista *</label>
+        <input id="id_dentista" name="id_dentista" type="number" list="lista-dentistas" value="{{ form.id_dentista }}">
+        <p class="ayuda">El dentista debe pertenecer a la clínica del trabajo.</p>
+      </div>
+      <div class="campo">
+        <label for="nombre_dentista">Nombre del dentista *</label>
+        <input id="nombre_dentista" name="nombre_dentista" type="text" value="{{ form.nombre_dentista }}">
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Responsable del retiro</h2>
+    <div class="grid-campos">
+      <div class="campo">
+        <label for="tipo_responsable">Tipo *</label>
+        <select id="tipo_responsable" name="tipo_responsable">
+          <option value="">Seleccione...</option>
+          {% for t in opciones.tipos_responsable %}
+          <option value="{{ t }}" {% if form.tipo_responsable == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="responsable">Nombre completo *</label>
+        <input id="responsable" name="responsable" type="text" value="{{ form.responsable }}">
+      </div>
+      <div class="campo" id="campo-id-trabajador">
+        <label for="id_trabajador">ID trabajador *</label>
+        <input id="id_trabajador" name="id_trabajador" type="number" list="lista-trabajadores" value="{{ form.id_trabajador }}">
+        <p class="ayuda">Se usa cuando el tipo es TRABAJADOR. Si el ID no existe, se crea como TRANSPORTE.</p>
+      </div>
+      <div class="campo" id="campo-telefono-responsable">
+        <label for="telefono_responsable">Teléfono externo</label>
+        <input id="telefono_responsable" name="telefono_responsable" type="text" value="{{ form.telefono_responsable }}">
+        <p class="ayuda">Se usa cuando el tipo es EXTERNO.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="campos-fija">
+    <h2>Prótesis fija</h2>
+    <div class="grid-campos">
+      <div class="campo">
+        <label for="material">Material *</label>
+        <select id="material" name="material">
+          <option value="">Seleccione...</option>
+          {% for m in opciones.materiales %}
+          <option value="{{ m }}" {% if form.material == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="cantidad_fija">Cantidad de unidades (1-14) *</label>
+        <input id="cantidad_fija" name="cantidad_fija" type="number" min="1" max="14" value="{{ form.cantidad_fija }}">
+      </div>
+      <div class="campo">
+        <label for="valor_fija">Valor unitario *</label>
+        <input id="valor_fija" name="valor_fija" type="text" inputmode="decimal" value="{{ form.valor_fija }}">
+      </div>
+    </div>
+    <p class="ayuda">Precio = $30.000 + unidades × valor unitario.</p>
+  </section>
+
+  <section class="panel" id="campos-removible">
+    <h2>Prótesis removible</h2>
+    <div class="grid-campos">
+      <div class="campo">
+        <label for="estructura">Estructura *</label>
+        <select id="estructura" name="estructura">
+          <option value="">Seleccione...</option>
+          {% for e in opciones.estructuras %}
+          <option value="{{ e }}" {% if form.estructura == e %}selected{% endif %}>{{ e }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="cantidad_removible">Cantidad de piezas (1-14) *</label>
+        <input id="cantidad_removible" name="cantidad_removible" type="number" min="1" max="14" value="{{ form.cantidad_removible }}">
+      </div>
+      <div class="campo">
+        <label for="valor_removible">Valor unitario *</label>
+        <input id="valor_removible" name="valor_removible" type="text" inputmode="decimal" value="{{ form.valor_removible }}">
+      </div>
+    </div>
+    <p class="ayuda">Precio = $35.000 + piezas × valor unitario.</p>
+  </section>
+
+  <div class="acciones">
+    <button type="submit" class="btn btn-primario">{% if es_edicion %}Guardar cambios{% else %}Crear trabajo{% endif %}</button>
+    <a class="btn btn-secundario" href="{% if es_edicion %}/trabajos/{{ trabajo_id }}{% else %}/trabajos{% endif %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

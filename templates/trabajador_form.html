@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>{{ titulo }}</h1>
+    {% if es_edicion %}<p class="muted">Modifique los datos del trabajador.</p>{% endif %}
+  </div>
+  <a class="btn btn-secundario" href="/trabajadores">Volver</a>
+</div>
+
+<form method="post" action="{% if es_edicion %}/trabajadores/{{ form.id }}{% else %}/trabajadores{% endif %}" class="formulario panel">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% if es_edicion %}<input type="hidden" name="version" value="{{ form.version }}">{% endif %}
+  <div class="grid-campos">
+    <div class="campo">
+      <label for="id">ID *</label>
+      <input id="id" name="id" type="number" value="{{ form.id }}" {% if es_edicion %}readonly{% endif %}>
+      {% if es_edicion %}<p class="ayuda">El ID no se puede cambiar.</p>{% endif %}
+    </div>
+    <div class="campo">
+      <label for="nombre_completo">Nombre completo *</label>
+      <input id="nombre_completo" name="nombre_completo" type="text" value="{{ form.nombre_completo }}">
+    </div>
+    <div class="campo">
+      <label for="funcion">Función *</label>
+      <select id="funcion" name="funcion">
+        <option value="">Seleccione una función...</option>
+        {% for f in funciones %}
+        <option value="{{ f.valor }}" {% if form.funcion == f.valor %}selected{% endif %}>{{ f.texto }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="acciones">
+    <button type="submit" class="btn btn-primario">{% if es_edicion %}Guardar cambios{% else %}Crear trabajador{% endif %}</button>
+    <a class="btn btn-secundario" href="/trabajadores">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>{{ titulo }}</h1>
+    {% if es_edicion %}<p class="muted">Modifique los datos de la clínica.</p>{% endif %}
+  </div>
+  <a class="btn btn-secundario" href="/clinicas">Volver</a>
+</div>
+
+<form method="post" action="{% if es_edicion %}/clinicas/{{ form.id }}{% else %}/clinicas{% endif %}" class="formulario panel">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% if es_edicion %}<input type="hidden" name="version" value="{{ form.version }}">{% endif %}
+  <div class="grid-campos">
+    <div class="campo">
+      <label for="id">ID *</label>
+      <input id="id" name="id" type="number" value="{{ form.id }}" {% if es_edicion %}readonly{% endif %}>
+      {% if es_edicion %}<p class="ayuda">El ID no se puede cambiar.</p>{% endif %}
+    </div>
+    <div class="campo">
+      <label for="razon_social">Razón social *</label>
+      <input id="razon_social" name="razon_social" type="text" value="{{ form.razon_social }}">
+    </div>
+    <div class="campo">
+      <label for="direccion">Dirección *</label>
+      <input id="direccion" name="direccion" type="text" value="{{ form.direccion }}">
+    </div>
+    <div class="campo">
+      <label for="comuna">Comuna *</label>
+      <input id="comuna" name="comuna" type="text" value="{{ form.comuna }}">
+    </div>
+    <div class="campo">
+      <label for="telefono">Teléfono</label>
+      <input id="telefono" name="telefono" type="text" value="{{ form.telefono }}">
+    </div>
+  </div>
+  <div class="acciones">
+    <button type="submit" class="btn btn-primario">{% if es_edicion %}Guardar cambios{% else %}Crear clínica{% endif %}</button>
+    <a class="btn btn-secundario" href="/clinicas">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

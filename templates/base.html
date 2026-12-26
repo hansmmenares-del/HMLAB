@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ titulo }} · Laboratorio Dental</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">Laboratorio Dental</a>
+      <nav class="nav" aria-label="Navegación principal">
+        <a href="/" class="{% if nav == 'inicio' %}activo{% endif %}">Inicio</a>
+        <a href="/trabajos" class="{% if nav == 'trabajos' %}activo{% endif %}">Trabajos</a>
+        <a href="/clinicas" class="{% if nav == 'clinicas' %}activo{% endif %}">Clínicas</a>
+        <a href="/dentistas" class="{% if nav == 'dentistas' %}activo{% endif %}">Dentistas</a>
+        <a href="/pacientes" class="{% if nav == 'pacientes' %}activo{% endif %}">Pacientes</a>
+        <a href="/trabajadores" class="{% if nav == 'trabajadores' %}activo{% endif %}">Trabajadores</a>
+      </nav>
+      <form method="post" action="/logout" class="logout">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <span class="usuario">{{ usuario }}</span>
+        <button type="submit" class="btn btn-small btn-claro">Salir</button>
+      </form>
+    </div>
+  </header>
+  <main class="container">
+    {% if flash %}
+    <div class="alert alert-{{ flash.tipo }}" role="status">{{ flash.texto }}</div>
+    {% endif %}
+    {% if error %}
+    <div class="alert alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+    {% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>

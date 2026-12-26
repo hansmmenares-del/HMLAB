@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>{{ trabajo.codigo }} <span class="estado estado-{{ trabajo.estado|lower }}">{{ trabajo.estado }}</span></h1>
+    <p class="muted">{{ trabajo.tipo }} · Precio total: <strong>{{ trabajo.precio }}</strong></p>
+  </div>
+  <div class="acciones">
+    <a class="btn btn-secundario" href="/trabajos">Volver</a>
+    <a class="btn btn-primario" href="/trabajos/{{ trabajo.id }}/editar">Editar</a>
+    <a class="btn btn-secundario" href="/trabajos/{{ trabajo.id }}/tecnicos">Gestionar técnicos</a>
+    {% if trabajo.siguiente %}
+    <form method="post" action="/trabajos/{{ trabajo.id }}/estado" class="en-linea">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="version" value="{{ trabajo.huella }}">
+      <button type="submit" class="btn btn-secundario">Avanzar a {{ trabajo.siguiente }}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/trabajos/{{ trabajo.id }}/eliminar" class="en-linea" data-confirm="¿Eliminar el trabajo {{ trabajo.codigo }}? Esta acción no se puede deshacer.">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="version" value="{{ trabajo.huella }}">
+      <button type="submit" class="btn btn-peligro">Eliminar</button>
+    </form>
+  </div>
+</div>
+
+<div class="rejilla-dos">
+  <section class="panel">
+    <h2>Datos generales</h2>
+    <dl class="datos">
+      <dt>Tipo</dt><dd>{{ trabajo.tipo }}</dd>
+      <dt>Estado</dt><dd>{{ trabajo.estado }}</dd>
+      <dt>Descripción</dt><dd>{{ trabajo.descripcion }}</dd>
+      <dt>Indicaciones especiales</dt><dd>{% if trabajo.indicaciones %}{{ trabajo.indicaciones }}{% else %}Sin indicaciones{% endif %}</dd>
+      <dt>Fecha de retiro</dt><dd>{{ trabajo.fecha_retiro }}</dd>
+      <dt>Recepción</dt><dd>{% if trabajo.fecha_recepcion %}{{ trabajo.fecha_recepcion }}{% else %}—{% endif %}</dd>
+      <dt>Término</dt><dd>{% if trabajo.fecha_termino %}{{ trabajo.fecha_termino }}{% else %}—{% endif %}</dd>
+      <dt>Despacho</dt><dd>{% if trabajo.fecha_despacho %}{{ trabajo.fecha_despacho }}{% else %}—{% endif %}</dd>
+      <dt>Entrega</dt><dd>{% if trabajo.fecha_entrega %}{{ trabajo.fecha_entrega }}{% else %}—{% endif %}</dd>
+      <dt>Precio total</dt><dd><strong>{{ trabajo.precio }}</strong></dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Prótesis</h2>
+    <dl class="datos">
+      {% if trabajo.tipo_codigo == "FIJA" %}
+      <dt>Material</dt><dd>{{ trabajo.protesis.material }}</dd>
+      {% else %}
+      <dt>Estructura</dt><dd>{{ trabajo.protesis.estructura }}</dd>
+      {% endif %}
+      <dt>Cantidad</dt><dd>{{ trabajo.protesis.cantidad }}</dd>
+      <dt>Valor unitario</dt><dd>${{ trabajo.protesis.valor_unitario }}</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Paciente, clínica y dentista</h2>
+    <dl class="datos">
+      <dt>Paciente</dt><dd>{{ trabajo.paciente.nombre }} (ID {{ trabajo.paciente.id }}, {{ trabajo.paciente.identificador }})</dd>
+      <dt>Clínica</dt><dd>{{ trabajo.clinica.razon_social }} (ID {{ trabajo.clinica.id }})</dd>
+      <dt>Dirección</dt><dd>{{ trabajo.clinica.direccion }}, {{ trabajo.clinica.comuna }}</dd>
+      <dt>Teléfono clínica</dt><dd>{% if trabajo.clinica.telefono %}{{ trabajo.clinica.telefono }}{% else %}—{% endif %}</dd>
+      <dt>Dentista</dt><dd>{{ trabajo.dentista.nombre }} (ID {{ trabajo.dentista.id }})</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Responsable del retiro</h2>
+    <dl class="datos">
+      <dt>Tipo</dt><dd>{{ trabajo.responsable.tipo }}</dd>
+      <dt>Nombre</dt><dd>{{ trabajo.responsable.nombre }}</dd>
+      {% if trabajo.responsable.telefono %}
+      <dt>Teléfono</dt><dd>{{ trabajo.responsable.telefono }}</dd>
+      {% endif %}
+    </dl>
+    <h2>Técnicos asignados</h2>
+    {% if trabajo.tecnicos %}
+    <ul class="lista-simple">
+      {% for tec in trabajo.tecnicos %}
+      <li>{{ tec.nombre }} (ID {{ tec.id }})</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Sin técnicos asignados.</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="rejilla-dos">
+  <section class="panel">
+    <h2>Historial</h2>
+    {% if trabajo.historial %}
+    <ul class="lista-simple">
+      {% for evento in trabajo.historial %}
+      <li>{{ evento.descripcion }} <span class="muted">· {{ evento.fecha }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Sin eventos registrados.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Actividades</h2>
+    {% if trabajo.actividades %}
+    <ul class="lista-simple">
+      {% for actividad in trabajo.actividades %}
+      <li>
+        <strong>{{ actividad.tipo_proceso }}</strong>: {{ actividad.descripcion }}
+        <span class="muted">· {{ actividad.fecha_inicio }}{% if actividad.fecha_termino %} a {{ actividad.fecha_termino }}{% endif %}{% if actividad.responsable %} · {{ actividad.responsable }}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Sin actividades registradas.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Técnicos del trabajo {{ trabajo.codigo }}</h1>
+    <p class="muted">{{ trabajo.tipo }} · Estado: {{ trabajo.estado }} · Asignados: {{ asignados|length }} / 3</p>
+  </div>
+  <a class="btn btn-secundario" href="/trabajos/{{ trabajo.id }}">Volver al trabajo</a>
+</div>
+
+{% if not trabajo.tecnicos_editables %}
+<div class="alert alert-info">Los técnicos solo pueden modificarse antes de iniciar el proceso (estados RETIRADO, RECIBIDO o REGISTRADO).</div>
+{% endif %}
+
+<section class="panel">
+  <h2>Técnicos asignados</h2>
+  {% if asignados %}
+  <div class="tabla-contenedor">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tec in asignados %}
+        <tr>
+          <td>{{ tec.id }}</td>
+          <td>{{ tec.nombre }}</td>
+          <td class="acciones-celda">
+            {% if trabajo.tecnicos_editables %}
+            <form method="post" action="/trabajos/{{ trabajo.id }}/tecnicos/reemplazar" class="en-linea">
+              <input type="hidden" name="_csrf" value="{{ csrf }}">
+              <input type="hidden" name="tecnico_actual_id" value="{{ tec.id }}">
+              <select name="nuevo_tecnico_id" aria-label="Nuevo técnico">
+                <option value="">Reemplazar por...</option>
+                {% for d in disponibles %}
+                {% if not d.asignado %}
+                <option value="{{ d.id }}">{{ d.nombre }} (ID {{ d.id }})</option>
+                {% endif %}
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-small">Reemplazar</button>
+            </form>
+            <form method="post" action="/trabajos/{{ trabajo.id }}/tecnicos/eliminar" class="en-linea" data-confirm="¿Quitar a {{ tec.nombre }} de este trabajo?">
+              <input type="hidden" name="_csrf" value="{{ csrf }}">
+              <input type="hidden" name="trabajador_id" value="{{ tec.id }}">
+              <button type="submit" class="btn btn-small btn-peligro">Quitar</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="vacio">Este trabajo no tiene técnicos asignados.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Asignar técnico</h2>
+  {% if trabajo.tecnicos_editables %}
+  <form method="post" action="/trabajos/{{ trabajo.id }}/tecnicos/agregar" class="en-linea">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <select name="trabajador_id" aria-label="Técnico">
+      <option value="">Seleccione un técnico...</option>
+      {% for d in disponibles %}
+      {% if not d.asignado %}
+      <option value="{{ d.id }}">{{ d.nombre }} (ID {{ d.id }})</option>
+      {% endif %}
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primario">Asignar</button>
+  </form>
+  <p class="ayuda">Máximo 3 técnicos por trabajo. Solo se pueden asignar trabajadores con función TECNICO.</p>
+  {% else %}
+  <p class="muted">No se pueden modificar técnicos en el estado actual.</p>
+  {% endif %}
+</section>
+{% endblock %}

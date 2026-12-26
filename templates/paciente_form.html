@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>{{ titulo }}</h1>
+    {% if es_edicion %}<p class="muted">Modifique los datos del paciente.</p>{% endif %}
+  </div>
+  <a class="btn btn-secundario" href="/pacientes">Volver</a>
+</div>
+
+<form method="post" action="{% if es_edicion %}/pacientes/{{ form.id }}{% else %}/pacientes{% endif %}" class="formulario panel">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% if es_edicion %}<input type="hidden" name="version" value="{{ form.version }}">{% endif %}
+  <div class="grid-campos">
+    <div class="campo">
+      <label for="id">ID *</label>
+      <input id="id" name="id" type="number" value="{{ form.id }}" {% if es_edicion %}readonly{% endif %}>
+      {% if es_edicion %}<p class="ayuda">El ID no se puede cambiar.</p>{% endif %}
+    </div>
+    <div class="campo">
+      <label for="identificador_clinica">Identificador en clínica *</label>
+      <input id="identificador_clinica" name="identificador_clinica" type="text" value="{{ form.identificador_clinica }}">
+    </div>
+    <div class="campo">
+      <label for="nombre_completo">Nombre completo *</label>
+      <input id="nombre_completo" name="nombre_completo" type="text" value="{{ form.nombre_completo }}">
+    </div>
+  </div>
+  <div class="acciones">
+    <button type="submit" class="btn btn-primario">{% if es_edicion %}Guardar cambios{% else %}Crear paciente{% endif %}</button>
+    <a class="btn btn-secundario" href="/pacientes">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

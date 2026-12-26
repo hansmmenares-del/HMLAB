@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Pacientes</h1>
+    <p class="muted">Pacientes identificados por el laboratorio y por su clínica.</p>
+  </div>
+  <a class="btn btn-primario" href="/pacientes/nuevo">Nuevo paciente</a>
+</div>
+
+{% if pacientes %}
+<div class="tabla-contenedor">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Identificador en clínica</th>
+        <th>Nombre completo</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in pacientes %}
+      <tr>
+        <td>{{ p.id }}</td>
+        <td>{{ p.identificador_clinica }}</td>
+        <td>{{ p.nombre_completo }}</td>
+        <td class="acciones-celda">
+          <a class="btn btn-small" href="/pacientes/{{ p.id }}/editar">Editar</a>
+          <form method="post" action="/pacientes/{{ p.id }}/eliminar" class="en-linea" data-confirm="¿Eliminar al paciente {{ p.nombre_completo }}?">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <input type="hidden" name="version" value="{{ p.huella }}">
+            <button type="submit" class="btn btn-small btn-peligro">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="vacio">No hay pacientes registrados.</p>
+{% endif %}
+{% endblock %}

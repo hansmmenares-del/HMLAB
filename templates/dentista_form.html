@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>{{ titulo }}</h1>
+    {% if es_edicion %}<p class="muted">Modifique los datos del dentista.</p>{% endif %}
+  </div>
+  <a class="btn btn-secundario" href="/dentistas">Volver</a>
+</div>
+
+<form method="post" action="{% if es_edicion %}/dentistas/{{ form.id }}{% else %}/dentistas{% endif %}" class="formulario panel">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% if es_edicion %}<input type="hidden" name="version" value="{{ form.version }}">{% endif %}
+  <div class="grid-campos">
+    <div class="campo">
+      <label for="id">ID *</label>
+      <input id="id" name="id" type="number" value="{{ form.id }}" {% if es_edicion %}readonly{% endif %}>
+      {% if es_edicion %}<p class="ayuda">El ID no se puede cambiar.</p>{% endif %}
+    </div>
+    {% if es_edicion %}
+    <div class="campo">
+      <label>Clínica</label>
+      <input type="text" value="{{ form.clinica_nombre }}" readonly>
+      <input type="hidden" name="clinica_id" value="{{ form.clinica_id }}">
+      <input type="hidden" name="clinica_nombre" value="{{ form.clinica_nombre }}">
+      <p class="ayuda">La clínica de un dentista no se puede cambiar desde este formulario.</p>
+    </div>
+    {% else %}
+    <div class="campo">
+      <label for="clinica_id">Clínica *</label>
+      <select id="clinica_id" name="clinica_id">
+        <option value="">Seleccione una clínica...</option>
+        {% for c in clinicas %}
+        <option value="{{ c.id }}" {% if form.clinica_id == c.id %}selected{% endif %}>{{ c.razon_social }} (ID {{ c.id }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="campo">
+      <label for="nombre_completo">Nombre completo *</label>
+      <input id="nombre_completo" name="nombre_completo" type="text" value="{{ form.nombre_completo }}">
+    </div>
+    <div class="campo">
+      <label for="telefono">Teléfono</label>
+      <input id="telefono" name="telefono" type="text" value="{{ form.telefono }}">
+    </div>
+  </div>
+  <div class="acciones">
+    <button type="submit" class="btn btn-primario">{% if es_edicion %}Guardar cambios{% else %}Crear dentista{% endif %}</button>
+    <a class="btn btn-secundario" href="/dentistas">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

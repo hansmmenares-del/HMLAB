@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Trabajos dentales</h1>
+    <p class="muted">
+      Capacidad activa: <strong>{{ capacidad }}</strong> ·
+      Fijas activas: {{ activos_fija }} / {{ max_fija }} ·
+      Removibles activas: {{ activos_removible }} / {{ max_removible }}
+    </p>
+  </div>
+  <a class="btn btn-primario" href="/trabajos/nuevo">Nuevo trabajo</a>
+</div>
+
+<form method="get" action="/trabajos" class="filtros panel">
+  <div class="campo">
+    <label for="q">Buscar</label>
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="Código, paciente o clínica">
+  </div>
+  <div class="campo">
+    <label for="estado">Estado</label>
+    <select id="estado" name="estado">
+      <option value="">Todos los estados</option>
+      {% for e in estados %}
+      <option value="{{ e }}" {% if estado_actual == e %}selected{% endif %}>{{ e }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="tipo">Tipo</label>
+    <select id="tipo" name="tipo">
+      <option value="">Todos los tipos</option>
+      <option value="FIJA" {% if tipo_actual == "FIJA" %}selected{% endif %}>Prótesis fija</option>
+      <option value="REMOVIBLE" {% if tipo_actual == "REMOVIBLE" %}selected{% endif %}>Prótesis removible</option>
+    </select>
+  </div>
+  <div class="acciones">
+    <button type="submit" class="btn btn-secundario">Filtrar</button>
+    <a class="btn btn-enlace" href="/trabajos">Limpiar</a>
+  </div>
+</form>
+
+<p class="muted">{{ total }} trabajo(s) encontrado(s).</p>
+
+{% if trabajos %}
+<div class="tabla-contenedor">
+  <table>
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Tipo</th>
+        <th>Estado</th>
+        <th>Paciente</th>
+        <th>Clínica</th>
+        <th>Dentista</th>
+        <th>Retiro</th>
+        <th>Precio</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in trabajos %}
+      <tr>
+        <td><a href="/trabajos/{{ t.id }}"><strong>{{ t.codigo }}</strong></a></td>
+        <td>{{ t.tipo }}</td>
+        <td><span class="estado estado-{{ t.estado|lower }}">{{ t.estado }}</span></td>
+        <td>{{ t.paciente }}</td>
+        <td>{{ t.clinica }}</td>
+        <td>{{ t.dentista }}</td>
+        <td>{{ t.fecha_retiro }}</td>
+        <td>{{ t.precio }}</td>
+        <td class="acciones-celda">
+          <a class="btn btn-small" href="/trabajos/{{ t.id }}">Ver</a>
+          <a class="btn btn-small" href="/trabajos/{{ t.id }}/editar">Editar</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="vacio">No hay trabajos que coincidan con los filtros.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Panel principal</h1>
+    <p class="muted">Resumen del laboratorio dental y accesos rápidos.</p>
+  </div>
+  <div class="acciones">
+    <a class="btn btn-primario" href="/trabajos/nuevo">Nuevo trabajo</a>
+    <a class="btn btn-secundario" href="/trabajos/nuevo?tipo=FIJA">Nueva prótesis fija</a>
+    <a class="btn btn-secundario" href="/trabajos/nuevo?tipo=REMOVIBLE">Nueva prótesis removible</a>
+  </div>
+</div>
+
+<section class="tarjetas">
+  <div class="tarjeta">
+    <span class="tarjeta-titulo">Trabajos activos</span>
+    <strong>{{ stats.activos }} / {{ stats.max_activos }}</strong>
+    <span class="muted">Total registrados: {{ stats.total_trabajos }}</span>
+  </div>
+  <div class="tarjeta">
+    <span class="tarjeta-titulo">Prótesis fijas activas</span>
+    <strong>{{ stats.activos_fija }} / {{ stats.max_fija }}</strong>
+    <span class="muted">Límite del laboratorio</span>
+  </div>
+  <div class="tarjeta">
+    <span class="tarjeta-titulo">Prótesis removibles activas</span>
+    <strong>{{ stats.activos_removible }} / {{ stats.max_removible }}</strong>
+    <span class="muted">Límite del laboratorio</span>
+  </div>
+  <div class="tarjeta">
+    <span class="tarjeta-titulo">Clínicas</span>
+    <strong>{{ stats.clinicas }}</strong>
+    <span class="muted">Máximo 10 trabajos activos por clínica</span>
+  </div>
+  <div class="tarjeta">
+    <span class="tarjeta-titulo">Dentistas</span>
+    <strong>{{ stats.dentistas }}</strong>
+    <span class="muted">Asociados a clínicas</span>
+  </div>
+  <div class="tarjeta">
+    <span class="tarjeta-titulo">Pacientes</span>
+    <strong>{{ stats.pacientes }}</strong>
+    <span class="muted">Registrados en el laboratorio</span>
+  </div>
+  <div class="tarjeta">
+    <span class="tarjeta-titulo">Trabajadores</span>
+    <strong>{{ stats.trabajadores }}</strong>
+    <span class="muted">Técnicos: {{ stats.tecnicos }}</span>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Secciones</h2>
+  <div class="enlaces-grid">
+    <a class="enlace-seccion" href="/trabajos">
+      <strong>Trabajos dentales</strong>
+      <span>Prótesis fijas y removibles, estados, precios y técnicos.</span>
+    </a>
+    <a class="enlace-seccion" href="/clinicas">
+      <strong>Clínicas</strong>
+      <span>Crear, ver, editar y eliminar clínicas dentales.</span>
+    </a>
+    <a class="enlace-seccion" href="/dentistas">
+      <strong>Dentistas</strong>
+      <span>Dentistas asociados a cada clínica.</span>
+    </a>
+    <a class="enlace-seccion" href="/pacientes">
+      <strong>Pacientes</strong>
+      <span>Pacientes identificados por su clínica.</span>
+    </a>
+    <a class="enlace-seccion" href="/trabajadores">
+      <strong>Trabajadores y técnicos</strong>
+      <span>Personal del laboratorio y técnicos asignables.</span>
+    </a>
+  </div>
+</section>
+{% endblock %}

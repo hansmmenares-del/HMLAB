@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Trabajadores y técnicos</h1>
+    <p class="muted">Personal del laboratorio. Solo los trabajadores con función TECNICO se pueden asignar a trabajos.</p>
+  </div>
+  <a class="btn btn-primario" href="/trabajadores/nuevo">Nuevo trabajador</a>
+</div>
+
+{% if trabajadores %}
+<div class="tabla-contenedor">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre completo</th>
+        <th>Función</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in trabajadores %}
+      <tr>
+        <td>{{ t.id }}</td>
+        <td>{{ t.nombre_completo }}</td>
+        <td><span class="etiqueta">{{ t.funcion }}</span></td>
+        <td class="acciones-celda">
+          <a class="btn btn-small" href="/trabajadores/{{ t.id }}/editar">Editar</a>
+          <form method="post" action="/trabajadores/{{ t.id }}/eliminar" class="en-linea" data-confirm="¿Eliminar al trabajador {{ t.nombre_completo }}?">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <input type="hidden" name="version" value="{{ t.huella }}">
+            <button type="submit" class="btn btn-small btn-peligro">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="vacio">No hay trabajadores registrados.</p>
+{% endif %}
+{% endblock %}
