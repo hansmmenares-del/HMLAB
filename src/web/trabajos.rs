@@ -18,7 +18,7 @@ use super::{bloqueante, csrf_invalido, mensaje_error, redirigir, render, AppStat
 use crate::controller::{DatosFormularioTrabajo, PrimaryController, SecondaryController};
 use crate::dao::PersistenciaError;
 use crate::model::constants::EstadoTrabajo;
-use crate::model::{CapacidadLaboratorio, ErrorDominio, TrabajoDental};
+use crate::model::{ErrorDominio, TrabajoDental};
 use crate::repository::{LaboratorioRepository, LaboratorioRepositoryImpl};
 
 #[derive(Debug, Default, Deserialize)]
@@ -145,9 +145,7 @@ pub async fn listar(
             let trabajos: Vec<Value> = controlador
                 .trabajos_filtrados()
                 .into_iter()
-                .filter(|trabajo| {
-                    tipo_filtro.is_empty() || trabajo.tipo_codigo() == tipo_filtro
-                })
+                .filter(|trabajo| tipo_filtro.is_empty() || trabajo.tipo_codigo() == tipo_filtro)
                 .map(trabajo_resumen)
                 .collect();
 
@@ -176,9 +174,7 @@ pub async fn listar(
                     "estados": EstadoTrabajo::TODOS.iter().map(|e| e.nombre()).collect::<Vec<_>>(),
                     "capacidad": capacidad,
                     "activos_fija": activos_fija,
-                    "max_fija": CapacidadLaboratorio::MAX_PROTESIS_FIJA,
                     "activos_removible": activos_removible,
-                    "max_removible": CapacidadLaboratorio::MAX_PROTESIS_REMOVIBLE,
                 }),
             )
         }
@@ -198,6 +194,49 @@ pub async fn nuevo(
     Query(tipo): Query<TipoQuery>,
 ) -> Response {
     let mut formulario = FormTrabajo::desde_datos(&DatosFormularioTrabajo::nuevo());
+    let secuencia = bloqueante(|| {
+        let repositorio = LaboratorioRepositoryImpl::new();
+        let trabajos = repositorio.obtener_trabajos()?;
+        let siguiente = trabajos
+            .iter()
+            .filter_map(|trabajo| {
+                trabajo
+                    .codigo()
+                    .strip_prefix("LAB-")
+                    .and_then(|numero| numero.parse::<i32>().ok())
+            })
+            .max()
+            .unwrap_or(0)
+            .saturating_add(1);
+        let pacientes = repositorio.obtener_pacientes()?;
+        let clinicas = repositorio.obtener_clinicas()?;
+        let trabajadores = repositorio.obtener_trabajadores()?;
+        let siguiente_paciente = pacientes.iter().map(|v| v.id()).max().unwrap_or(0) + 1;
+        let siguiente_clinica = clinicas.iter().map(|v| v.id()).max().unwrap_or(0) + 1;
+        let siguiente_dentista = clinicas
+            .iter()
+            .flat_map(|c| c.dentistas().iter())
+            .map(|d| d.id())
+            .max()
+            .unwrap_or(0)
+            + 1;
+        let siguiente_trabajador = trabajadores.iter().map(|v| v.id()).max().unwrap_or(0) + 1;
+        Ok::<_, PersistenciaError>((
+            format!("LAB-{siguiente:06}"),
+            siguiente_paciente,
+            siguiente_clinica,
+            siguiente_dentista,
+            siguiente_trabajador,
+        ))
+    })
+    .await;
+    if let Ok((codigo, paciente, clinica, dentista, trabajador)) = secuencia {
+        formulario.codigo = codigo;
+        formulario.id_paciente = paciente.to_string();
+        formulario.id_clinica = clinica.to_string();
+        formulario.id_dentista = dentista.to_string();
+        formulario.id_trabajador = trabajador.to_string();
+    }
     match tipo.tipo.trim().to_uppercase().as_str() {
         "FIJA" => formulario.tipo = "Prótesis fija".to_string(),
         "REMOVIBLE" => formulario.tipo = "Prótesis removible".to_string(),
@@ -216,7 +255,16 @@ pub async fn nuevo(
             )
         }
     };
-    render_formulario(&estado, &sesion, &formulario, false, None, sugerencias, None, StatusCode::OK)
+    render_formulario(
+        &estado,
+        &sesion,
+        &formulario,
+        false,
+        None,
+        sugerencias,
+        None,
+        StatusCode::OK,
+    )
 }
 
 pub async fn crear(
@@ -231,10 +279,18 @@ pub async fn crear(
     let datos = match formulario.a_datos() {
         Ok(datos) => datos,
         Err(error) => {
-            let sugerencias = cargar_sugerencias().await.unwrap_or_else(|_| sugerencias_vacias());
+            let sugerencias = cargar_sugerencias()
+                .await
+                .unwrap_or_else(|_| sugerencias_vacias());
             return render_formulario(
-                &estado, &sesion, &formulario, false, None, sugerencias,
-                Some(mensaje_error(&error)), StatusCode::OK,
+                &estado,
+                &sesion,
+                &formulario,
+                false,
+                None,
+                sugerencias,
+                Some(mensaje_error(&error)),
+                StatusCode::OK,
             );
         }
     };
@@ -260,7 +316,9 @@ pub async fn crear(
         ),
         Ok(ResultadoCreacion::Rechazado(error)) => {
             drop(_escritura);
-            let sugerencias = cargar_sugerencias().await.unwrap_or_else(|_| sugerencias_vacias());
+            let sugerencias = cargar_sugerencias()
+                .await
+                .unwrap_or_else(|_| sugerencias_vacias());
             render_formulario(
                 &estado,
                 &sesion,
@@ -373,7 +431,9 @@ pub async fn actualizar(
     let datos = match formulario.a_datos() {
         Ok(datos) => datos,
         Err(error) => {
-            let sugerencias = cargar_sugerencias().await.unwrap_or_else(|_| sugerencias_vacias());
+            let sugerencias = cargar_sugerencias()
+                .await
+                .unwrap_or_else(|_| sugerencias_vacias());
             return render_formulario(
                 &estado,
                 &sesion,
@@ -439,7 +499,9 @@ pub async fn actualizar(
                 }
             };
             actualizado.version = huella_trabajo(&actual);
-            let sugerencias = cargar_sugerencias().await.unwrap_or_else(|_| sugerencias_vacias());
+            let sugerencias = cargar_sugerencias()
+                .await
+                .unwrap_or_else(|_| sugerencias_vacias());
             render_formulario(
                 &estado,
                 &sesion,
@@ -455,7 +517,9 @@ pub async fn actualizar(
             )
         }
         Ok(ResultadoEdicion::Rechazado(error)) => {
-            let sugerencias = cargar_sugerencias().await.unwrap_or_else(|_| sugerencias_vacias());
+            let sugerencias = cargar_sugerencias()
+                .await
+                .unwrap_or_else(|_| sugerencias_vacias());
             render_formulario(
                 &estado,
                 &sesion,
@@ -482,10 +546,8 @@ pub async fn detalle(
     Extension(sesion): Extension<SesionActual>,
     Path(id): Path<i32>,
 ) -> Response {
-    let resultado = bloqueante(move || {
-        LaboratorioRepositoryImpl::new().obtener_trabajo_por_id(id)
-    })
-    .await;
+    let resultado =
+        bloqueante(move || LaboratorioRepositoryImpl::new().obtener_trabajo_por_id(id)).await;
 
     match resultado {
         Ok(Some(trabajo)) => render::renderizar(

@@ -21,11 +21,11 @@ pub(crate) fn texto_opcional(valor: Option<&str>) -> Option<String> {
         .map(str::to_string)
 }
 
-/// Valida el formato del código de trabajo: `LAB-` seguido de seis dígitos.
+/// Valida el formato del código de trabajo: `LAB-` seguido de al menos seis dígitos.
 pub(crate) fn es_codigo_lab_valido(codigo: &str) -> bool {
     let limpio = codigo.trim();
     let bytes = limpio.as_bytes();
-    bytes.len() == 10
+    bytes.len() >= 10
         && limpio.starts_with("LAB-")
         && bytes[4..].iter().all(u8::is_ascii_digit)
 }

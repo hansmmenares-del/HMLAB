@@ -12,12 +12,19 @@
     <div class="topbar-inner">
       <a class="brand" href="/">Laboratorio Dental</a>
       <nav class="nav" aria-label="Navegación principal">
+        <a href="/buscar">Buscar</a>
+        <a href="/acerca">Acerca de</a>
+        {% if rol != "tecnico" %}
         <a href="/" class="{% if nav == 'inicio' %}activo{% endif %}">Inicio</a>
         <a href="/trabajos" class="{% if nav == 'trabajos' %}activo{% endif %}">Trabajos</a>
         <a href="/clinicas" class="{% if nav == 'clinicas' %}activo{% endif %}">Clínicas</a>
         <a href="/dentistas" class="{% if nav == 'dentistas' %}activo{% endif %}">Dentistas</a>
         <a href="/pacientes" class="{% if nav == 'pacientes' %}activo{% endif %}">Pacientes</a>
         <a href="/trabajadores" class="{% if nav == 'trabajadores' %}activo{% endif %}">Trabajadores</a>
+        <a href="/consultas">Consultas</a>
+        <a href="/cuentas">Cuentas</a>
+        {% if rol == "admin" %}<a href="/perfiles">Accesos</a>{% endif %}
+        {% endif %}
       </nav>
       <form method="post" action="/logout" class="logout">
         <input type="hidden" name="_csrf" value="{{ csrf }}">

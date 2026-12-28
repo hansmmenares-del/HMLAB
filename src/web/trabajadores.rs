@@ -176,10 +176,8 @@ pub async fn editar(
     Extension(sesion): Extension<SesionActual>,
     Path(id): Path<i32>,
 ) -> Response {
-    let resultado = bloqueante(move || {
-        LaboratorioRepositoryImpl::new().obtener_trabajador_por_id(id)
-    })
-    .await;
+    let resultado =
+        bloqueante(move || LaboratorioRepositoryImpl::new().obtener_trabajador_por_id(id)).await;
 
     match resultado {
         Ok(Some(trabajador)) => {
@@ -214,22 +212,21 @@ pub async fn actualizar(
     }
     let _escritura = estado.escritura.lock().await;
 
-    let actual = match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().obtener_trabajador_por_id(id)
-    })
-    .await
-    {
-        Ok(actual) => actual,
-        Err(error) => {
-            return render::pagina_error(
-                &estado,
-                Some(&sesion.usuario),
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "Error al consultar el trabajador",
-                &mensaje_error(&error),
-            )
-        }
-    };
+    let actual =
+        match bloqueante(move || LaboratorioRepositoryImpl::new().obtener_trabajador_por_id(id))
+            .await
+        {
+            Ok(actual) => actual,
+            Err(error) => {
+                return render::pagina_error(
+                    &estado,
+                    Some(&sesion.usuario),
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Error al consultar el trabajador",
+                    &mensaje_error(&error),
+                )
+            }
+        };
     let Some(mut trabajador) = actual else {
         return render::pagina_error(
             &estado,
@@ -280,10 +277,8 @@ pub async fn actualizar(
     }
     trabajador.set_funcion(funcion);
 
-    match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().actualizar_trabajador(&trabajador)
-    })
-    .await
+    match bloqueante(move || LaboratorioRepositoryImpl::new().actualizar_trabajador(&trabajador))
+        .await
     {
         Ok(()) => redirigir(
             &estado,
@@ -314,22 +309,21 @@ pub async fn eliminar(
     }
     let _escritura = estado.escritura.lock().await;
 
-    let actual = match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().obtener_trabajador_por_id(id)
-    })
-    .await
-    {
-        Ok(actual) => actual,
-        Err(error) => {
-            return redirigir(
-                &estado,
-                &sesion,
-                "/trabajadores",
-                "error",
-                mensaje_error(&error),
-            )
-        }
-    };
+    let actual =
+        match bloqueante(move || LaboratorioRepositoryImpl::new().obtener_trabajador_por_id(id))
+            .await
+        {
+            Ok(actual) => actual,
+            Err(error) => {
+                return redirigir(
+                    &estado,
+                    &sesion,
+                    "/trabajadores",
+                    "error",
+                    mensaje_error(&error),
+                )
+            }
+        };
     let Some(trabajador) = actual else {
         return redirigir(
             &estado,
@@ -349,11 +343,7 @@ pub async fn eliminar(
         );
     }
 
-    match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().eliminar_trabajador(id)
-    })
-    .await
-    {
+    match bloqueante(move || LaboratorioRepositoryImpl::new().eliminar_trabajador(id)).await {
         Ok(()) => redirigir(
             &estado,
             &sesion,

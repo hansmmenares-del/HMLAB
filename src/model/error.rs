@@ -12,8 +12,6 @@ pub enum ErrorDominio {
     Validacion(String),
     /// La operación no es válida en el estado actual de la entidad.
     EstadoInvalido(String),
-    /// Se superó un límite de capacidad del laboratorio o de una clínica.
-    Capacidad(String),
 }
 
 impl ErrorDominio {
@@ -27,17 +25,11 @@ impl ErrorDominio {
         Self::EstadoInvalido(mensaje.into())
     }
 
-    /// Crea un error de capacidad.
-    pub fn capacidad(mensaje: impl Into<String>) -> Self {
-        Self::Capacidad(mensaje.into())
-    }
-
     /// Obtiene el mensaje del error.
     pub fn mensaje(&self) -> &str {
         match self {
             Self::Validacion(mensaje)
-            | Self::EstadoInvalido(mensaje)
-            | Self::Capacidad(mensaje) => mensaje,
+            | Self::EstadoInvalido(mensaje) => mensaje,
         }
     }
 }

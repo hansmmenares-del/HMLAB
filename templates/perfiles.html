@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Accesos</h1>
+<p>Al guardar se cierran las sesiones de cuentas administradas. La cuenta de recuperación se configura en el servidor.</p>
+{% for grupo in ["Usuarios","Perfiles"] %}
+<section class="panel">
+<h2>{{ grupo }}</h2>
+{% set es_usuario = grupo == "Usuarios" %}
+{% set filas = usuarios if es_usuario else perfiles %}
+{% for nombre,perfil in filas + [["",""]] %}
+<form class="acciones" action="/perfiles" method="post">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<input type="hidden" name="anterior" value="{{ nombre }}">
+<input aria-label="Nombre" name="nombre" required maxlength="64" value="{{ nombre }}" placeholder="Nuevo nombre">
+<select name="perfil" required aria-label="Perfil o permiso">
+{% if es_usuario %}
+{% for p in perfiles %}<option {% if perfil == p[0] %}selected{% endif %}>{{ p[0] }}</option>{% endfor %}
+{% else %}
+{% for p in ["tecnico","secretaria","admin"] %}<option {% if perfil == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+{% endif %}
+</select>
+{% if es_usuario %}<input name="clave" type="password" autocomplete="new-password" minlength="12" placeholder="{{ 'Mantener contraseña' if nombre else 'Clave · mínimo 12' }}" {% if not nombre %}required{% endif %}>{% endif %}
+<button class="btn btn-primario" name="accion" value="{{ 'editar' if nombre else 'alta' }}{% if not es_usuario %}_perfil{% endif %}">{{ "Guardar" if nombre else "Crear" }}</button>
+{% if nombre %}<button class="btn btn-peligro" name="accion" value="borrar{% if not es_usuario %}_perfil{% endif %}">Eliminar</button>{% endif %}
+</form>
+{% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

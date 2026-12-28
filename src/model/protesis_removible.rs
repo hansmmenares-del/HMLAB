@@ -53,9 +53,9 @@ impl ProtesisRemovible {
             responsable_retiro,
         )?;
 
-        if !(1..=14).contains(&cantidad_piezas) {
+        if cantidad_piezas < 1 {
             return Err(ErrorDominio::validacion(
-                "La cantidad de piezas debe estar entre 1 y 14.",
+                "La cantidad de piezas debe ser positiva.",
             ));
         }
         validar_valor_unitario(valor_unitario)?;

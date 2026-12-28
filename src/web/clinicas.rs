@@ -85,7 +85,6 @@ pub async fn listar(
                 "telefono": clinica.telefono().unwrap_or(""),
                 "dentistas": clinica.dentistas().len(),
                 "activos": activos,
-                "max_activos": ClinicaDental::MAX_TRABAJOS_ACTIVOS,
                 "codigos_activos": codigos_activos,
                 "huella": huella_clinica(&clinica),
             }));
@@ -194,9 +193,11 @@ pub async fn editar(
     Extension(sesion): Extension<SesionActual>,
     Path(id): Path<i32>,
 ) -> Response {
-    let resultado = bloqueante(move || -> Result<Option<ClinicaDental>, PersistenciaError> {
-        LaboratorioRepositoryImpl::new().obtener_clinica_por_id(id)
-    })
+    let resultado = bloqueante(
+        move || -> Result<Option<ClinicaDental>, PersistenciaError> {
+            LaboratorioRepositoryImpl::new().obtener_clinica_por_id(id)
+        },
+    )
     .await;
 
     match resultado {
@@ -232,22 +233,20 @@ pub async fn actualizar(
     }
     let _escritura = estado.escritura.lock().await;
 
-    let actual = match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().obtener_clinica_por_id(id)
-    })
-    .await
-    {
-        Ok(actual) => actual,
-        Err(error) => {
-            return render::pagina_error(
-                &estado,
-                Some(&sesion.usuario),
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "Error al consultar la clínica",
-                &mensaje_error(&error),
-            )
-        }
-    };
+    let actual =
+        match bloqueante(move || LaboratorioRepositoryImpl::new().obtener_clinica_por_id(id)).await
+        {
+            Ok(actual) => actual,
+            Err(error) => {
+                return render::pagina_error(
+                    &estado,
+                    Some(&sesion.usuario),
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Error al consultar la clínica",
+                    &mensaje_error(&error),
+                )
+            }
+        };
     let Some(mut clinica) = actual else {
         return render::pagina_error(
             &estado,
@@ -289,11 +288,7 @@ pub async fn actualizar(
     }
     clinica.set_telefono(valor_opcional(&formulario.telefono));
 
-    match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().actualizar_clinica(&clinica)
-    })
-    .await
-    {
+    match bloqueante(move || LaboratorioRepositoryImpl::new().actualizar_clinica(&clinica)).await {
         Ok(()) => redirigir(
             &estado,
             &sesion,
@@ -323,22 +318,20 @@ pub async fn eliminar(
     }
     let _escritura = estado.escritura.lock().await;
 
-    let actual = match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().obtener_clinica_por_id(id)
-    })
-    .await
-    {
-        Ok(actual) => actual,
-        Err(error) => {
-            return redirigir(
-                &estado,
-                &sesion,
-                "/clinicas",
-                "error",
-                mensaje_error(&error),
-            )
-        }
-    };
+    let actual =
+        match bloqueante(move || LaboratorioRepositoryImpl::new().obtener_clinica_por_id(id)).await
+        {
+            Ok(actual) => actual,
+            Err(error) => {
+                return redirigir(
+                    &estado,
+                    &sesion,
+                    "/clinicas",
+                    "error",
+                    mensaje_error(&error),
+                )
+            }
+        };
     let Some(clinica) = actual else {
         return redirigir(
             &estado,
@@ -358,11 +351,7 @@ pub async fn eliminar(
         );
     }
 
-    match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().eliminar_clinica(id)
-    })
-    .await
-    {
+    match bloqueante(move || LaboratorioRepositoryImpl::new().eliminar_clinica(id)).await {
         Ok(()) => redirigir(
             &estado,
             &sesion,
@@ -379,4 +368,3 @@ pub async fn eliminar(
         ),
     }
 }
-

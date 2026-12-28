@@ -12,11 +12,19 @@ use super::concurrency::huella_dentista;
 use super::forms::{parsear_i32, siguiente_id, valor_opcional, FormDentista, FormVersion};
 use super::{bloqueante, csrf_invalido, mensaje_error, redirigir, render, AppState};
 use crate::dao::PersistenciaError;
-use crate::model::{Dentista};
+use crate::model::Dentista;
 use crate::repository::{LaboratorioRepository, LaboratorioRepositoryImpl};
 
 fn formulario_desde_dentista(dentista: &Dentista, clinica: Option<(i32, String)>) -> FormDentista {
     FormDentista {
+        rut: dentista.receptor.rut.clone(),
+        razon: dentista.receptor.razon.clone(),
+        giro: dentista.receptor.giro.clone(),
+        direccion: dentista.receptor.direccion.clone(),
+        comuna: dentista.receptor.comuna.clone(),
+        ciudad: dentista.receptor.ciudad.clone(),
+        correo: dentista.receptor.correo.clone(),
+
         id: dentista.id().to_string(),
         clinica_id: clinica
             .as_ref()
@@ -178,7 +186,15 @@ pub async fn nuevo(
         id: id.to_string(),
         ..FormDentista::default()
     };
-    render_formulario(&estado, &sesion, &formulario, false, &clinicas, None, StatusCode::OK)
+    render_formulario(
+        &estado,
+        &sesion,
+        &formulario,
+        false,
+        &clinicas,
+        None,
+        StatusCode::OK,
+    )
 }
 
 pub async fn crear(
@@ -196,13 +212,15 @@ pub async fn crear(
             &datos.clinica_id,
             "Seleccione una clínica válida para el dentista.",
         )?;
-        let dentista = Dentista::new(id, &datos.nombre_completo, valor_opcional(&datos.telefono))?;
+        let mut dentista =
+            Dentista::new(id, &datos.nombre_completo, valor_opcional(&datos.telefono))?;
         let repositorio = LaboratorioRepositoryImpl::new();
         if repositorio.obtener_clinica_por_id(clinica_id)?.is_none() {
             return Err(PersistenciaError::no_encontrado(
                 "No se encontró la clínica seleccionada.",
             ));
         }
+        dentista.receptor = receptor(&datos)?;
         repositorio.insertar_dentista(&dentista, clinica_id)?;
         Ok(())
     })
@@ -236,21 +254,31 @@ pub async fn editar(
     Extension(sesion): Extension<SesionActual>,
     Path(id): Path<i32>,
 ) -> Response {
-    let resultado = bloqueante(move || -> Result<Option<(Dentista, Option<(i32, String)>)>, PersistenciaError> {
-        let repositorio = LaboratorioRepositoryImpl::new();
-        let Some(dentista) = repositorio.obtener_dentista_por_id(id)? else {
-            return Ok(None);
-        };
-        let clinicas = repositorio.obtener_clinicas()?;
-        let clinica = buscar_clinica_de_dentista(&clinicas, id);
-        Ok(Some((dentista, clinica)))
-    })
+    let resultado = bloqueante(
+        move || -> Result<Option<(Dentista, Option<(i32, String)>)>, PersistenciaError> {
+            let repositorio = LaboratorioRepositoryImpl::new();
+            let Some(dentista) = repositorio.obtener_dentista_por_id(id)? else {
+                return Ok(None);
+            };
+            let clinicas = repositorio.obtener_clinicas()?;
+            let clinica = buscar_clinica_de_dentista(&clinicas, id);
+            Ok(Some((dentista, clinica)))
+        },
+    )
     .await;
 
     match resultado {
         Ok(Some((dentista, clinica))) => {
             let formulario = formulario_desde_dentista(&dentista, clinica);
-            render_formulario(&estado, &sesion, &formulario, true, &[], None, StatusCode::OK)
+            render_formulario(
+                &estado,
+                &sesion,
+                &formulario,
+                true,
+                &[],
+                None,
+                StatusCode::OK,
+            )
         }
         Ok(None) => render::pagina_error(
             &estado,
@@ -334,12 +362,23 @@ pub async fn actualizar(
             StatusCode::OK,
         );
     }
+    dentista.receptor = match receptor(&formulario) {
+        Ok(r) => r,
+        Err(error) => {
+            return render_formulario(
+                &estado,
+                &sesion,
+                &formulario,
+                true,
+                &[],
+                Some(error.mensaje().to_string()),
+                StatusCode::BAD_REQUEST,
+            )
+        }
+    };
     dentista.set_telefono(valor_opcional(&formulario.telefono));
 
-    match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().actualizar_dentista(&dentista)
-    })
-    .await
+    match bloqueante(move || LaboratorioRepositoryImpl::new().actualizar_dentista(&dentista)).await
     {
         Ok(()) => redirigir(
             &estado,
@@ -406,11 +445,7 @@ pub async fn eliminar(
         );
     }
 
-    match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().eliminar_dentista(id)
-    })
-    .await
-    {
+    match bloqueante(move || LaboratorioRepositoryImpl::new().eliminar_dentista(id)).await {
         Ok(()) => redirigir(
             &estado,
             &sesion,
@@ -426,4 +461,44 @@ pub async fn eliminar(
             format!("No se pudo eliminar el dentista: {}", mensaje_error(&error)),
         ),
     }
+}
+
+fn receptor(f: &FormDentista) -> Result<crate::model::dentista::Receptor, PersistenciaError> {
+    let rut = f.rut.trim().replace('.', "").to_uppercase();
+    let valido = f
+        .correo
+        .trim()
+        .split_once('@')
+        .is_some_and(|(user, domain)| {
+            !user.is_empty() && domain.contains('.') && !domain.contains('@')
+        });
+    if !crate::model::dentista::rut_valido(&rut)
+        || !valido
+        || f.correo.trim().contains(char::is_whitespace)
+        || [
+            &f.rut,
+            &f.razon,
+            &f.giro,
+            &f.direccion,
+            &f.comuna,
+            &f.ciudad,
+            &f.correo,
+        ]
+        .iter()
+        .any(|v| v.trim().is_empty() || v.len() > 255)
+    {
+        return Err(crate::model::ErrorDominio::validacion(
+            "Complete los datos fiscales y verifique el RUT con dígito verificador.",
+        )
+        .into());
+    }
+    Ok(crate::model::dentista::Receptor {
+        rut,
+        razon: f.razon.trim().to_owned(),
+        giro: f.giro.trim().to_owned(),
+        direccion: f.direccion.trim().to_owned(),
+        comuna: f.comuna.trim().to_owned(),
+        ciudad: f.ciudad.trim().to_owned(),
+        correo: f.correo.trim().to_owned(),
+    })
 }

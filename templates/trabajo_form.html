@@ -39,8 +39,8 @@
       </div>
       <div class="campo">
         <label for="codigo">Código *</label>
-        <input id="codigo" name="codigo" type="text" value="{{ form.codigo }}" placeholder="LAB-000001" {% if es_edicion %}readonly{% endif %}>
-        <p class="ayuda">Formato LAB-000001.</p>
+        <input id="codigo" name="codigo" type="text" value="{{ form.codigo }}" placeholder="LAB-000001" readonly>
+        <p class="ayuda">Código generado automáticamente en formato LAB-000001.</p>
       </div>
       <div class="campo">
         <label for="estado_trabajo">Estado</label>
@@ -163,8 +163,8 @@
         </select>
       </div>
       <div class="campo">
-        <label for="cantidad_fija">Cantidad de unidades (1-14) *</label>
-        <input id="cantidad_fija" name="cantidad_fija" type="number" min="1" max="14" value="{{ form.cantidad_fija }}">
+        <label for="cantidad_fija">Cantidad de unidades *</label>
+        <input id="cantidad_fija" name="cantidad_fija" type="number" min="1" value="{{ form.cantidad_fija }}">
       </div>
       <div class="campo">
         <label for="valor_fija">Valor unitario *</label>
@@ -187,8 +187,8 @@
         </select>
       </div>
       <div class="campo">
-        <label for="cantidad_removible">Cantidad de piezas (1-14) *</label>
-        <input id="cantidad_removible" name="cantidad_removible" type="number" min="1" max="14" value="{{ form.cantidad_removible }}">
+        <label for="cantidad_removible">Cantidad de piezas *</label>
+        <input id="cantidad_removible" name="cantidad_removible" type="number" min="1" value="{{ form.cantidad_removible }}">
       </div>
       <div class="campo">
         <label for="valor_removible">Valor unitario *</label>

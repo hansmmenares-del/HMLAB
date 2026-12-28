@@ -23,6 +23,7 @@ pub const DURACION_SESION_SEGUNDOS: u64 = 8 * 60 * 60;
 /// Sesión guardada en memoria del servidor.
 pub struct Sesion {
     pub usuario: String,
+    pub rol: String,
     pub csrf: String,
     pub expira: Instant,
     pub flash: Option<Flash>,
@@ -39,18 +40,19 @@ pub struct Flash {
 pub struct SesionActual {
     pub token: String,
     pub usuario: String,
+    pub rol: String,
     pub csrf: String,
 }
 
 /// Credenciales del administrador. La clave se guarda solo como hash Argon2.
 pub struct Credenciales {
-    usuario: String,
+    pub(super) usuario: String,
     hash: String,
 }
 
 impl Credenciales {
     /// Lee `LABORATORIO_ADMIN_USER` y `LABORATORIO_ADMIN_PASSWORD`.
-    /// Si no existen, usa las credenciales de desarrollo `admin` / `123`.
+    /// La cuenta de recuperación requiere una contraseña explícita.
     pub fn desde_entorno() -> Self {
         let usuario = std::env::var("LABORATORIO_ADMIN_USER")
             .ok()
@@ -59,7 +61,7 @@ impl Credenciales {
         let clave = std::env::var("LABORATORIO_ADMIN_PASSWORD")
             .ok()
             .filter(|valor| !valor.is_empty())
-            .unwrap_or_else(|| "123".to_string());
+            .expect("Defina LABORATORIO_ADMIN_PASSWORD antes de iniciar el servidor.");
         let sal = SaltString::generate(&mut OsRng);
         let hash = Argon2::default()
             .hash_password(clave.as_bytes(), &sal)
@@ -187,7 +189,17 @@ pub async fn iniciar_sesion(
         );
     }
 
-    if !estado.credenciales.verificar(usuario, &formulario.clave) {
+    let _lock = estado.accesos.lock().await;
+    let rol = if usuario == estado.credenciales.usuario {
+        estado
+            .credenciales
+            .verificar(usuario, &formulario.clave)
+            .then(|| "admin".to_owned())
+    } else {
+        super::perfiles::autenticar(usuario.to_owned(), formulario.clave).await
+    };
+    let Some(rol) = rol else {
+        drop(_lock);
         // Pequeña espera para reducir intentos automatizados de clave.
         tokio::time::sleep(std::time::Duration::from_millis(250)).await;
         return render::renderizar_estado(
@@ -199,12 +211,12 @@ pub async fn iniciar_sesion(
             }),
             StatusCode::UNAUTHORIZED,
         );
-    }
+    };
 
     if let Some(token_anterior) = extraer_cookie(&headers, COOKIE_SESION) {
         estado.cerrar_sesion(&token_anterior);
     }
-    let (token, _csrf) = estado.crear_sesion(usuario);
+    let (token, _csrf) = estado.crear_sesion(usuario, rol);
     let mut respuesta = Redirect::to("/").into_response();
     if let Ok(valor) = HeaderValue::from_str(&cookie_sesion(&token)) {
         respuesta.headers_mut().insert(header::SET_COOKIE, valor);
@@ -236,10 +248,24 @@ pub async fn requerir_sesion(
 ) -> Response {
     if let Some(token) = extraer_cookie(peticion.headers(), COOKIE_SESION) {
         if let Some(sesion) = estado.buscar_sesion(&token) {
+            let ruta = peticion
+                .extensions()
+                .get::<axum::extract::MatchedPath>()
+                .map(|r| r.as_str())
+                .unwrap_or("");
+            if !super::perfiles::permitido(&sesion.rol, peticion.method().as_str(), ruta) {
+                return StatusCode::FORBIDDEN.into_response();
+            }
+            if sesion.rol == "tecnico" && ruta == "/" {
+                return Redirect::to("/buscar").into_response();
+            }
             peticion.extensions_mut().insert(sesion);
-            return next.run(peticion).await;
+            let mut respuesta = next.run(peticion).await;
+            respuesta
+                .headers_mut()
+                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+            return respuesta;
         }
     }
     Redirect::to("/login").into_response()
 }
-

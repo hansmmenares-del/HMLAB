@@ -41,8 +41,6 @@ pub struct TrabajoBase {
 }
 
 impl TrabajoBase {
-    /// Máximo de técnicos asignables a un trabajo.
-    pub const MAX_TECNICOS: usize = 3;
 
     /// Crea la parte común de un trabajo dental.
     ///
@@ -200,7 +198,7 @@ impl TrabajoBase {
     ///
     /// - Solo antes de iniciar el proceso (estado hasta `REGISTRADO`).
     /// - Solo trabajadores con función `TECNICO`.
-    /// - Sin duplicados y con un máximo de tres técnicos.
+    /// - Sin duplicados.
     pub fn agregar_tecnico(&mut self, tecnico: &Trabajador) -> Result<(), ErrorDominio> {
         if self.estado.ordinal() > EstadoTrabajo::REGISTRADO.ordinal() {
             return Err(ErrorDominio::estado_invalido(
@@ -215,11 +213,6 @@ impl TrabajoBase {
         if self.tecnicos.iter().any(|t| t.id() == tecnico.id()) {
             return Err(ErrorDominio::validacion(
                 "El técnico ya está asignado a este trabajo.",
-            ));
-        }
-        if self.tecnicos.len() >= Self::MAX_TECNICOS {
-            return Err(ErrorDominio::estado_invalido(
-                "Un trabajo no puede tener más de tres técnicos.",
             ));
         }
         self.tecnicos.push(tecnico.clone());

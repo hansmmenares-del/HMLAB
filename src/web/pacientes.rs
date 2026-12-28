@@ -134,11 +134,7 @@ pub async fn crear(
     let datos = formulario.clone();
     let resultado = bloqueante(move || -> Result<(), PersistenciaError> {
         let id = parsear_i32(&datos.id, "El ID del paciente debe ser un número entero.")?;
-        let paciente = Paciente::new(
-            id,
-            &datos.identificador_clinica,
-            &datos.nombre_completo,
-        )?;
+        let paciente = Paciente::new(id, &datos.identificador_clinica, &datos.nombre_completo)?;
         LaboratorioRepositoryImpl::new().insertar_paciente(&paciente)?;
         Ok(())
     })
@@ -168,10 +164,8 @@ pub async fn editar(
     Extension(sesion): Extension<SesionActual>,
     Path(id): Path<i32>,
 ) -> Response {
-    let resultado = bloqueante(move || {
-        LaboratorioRepositoryImpl::new().obtener_paciente_por_id(id)
-    })
-    .await;
+    let resultado =
+        bloqueante(move || LaboratorioRepositoryImpl::new().obtener_paciente_por_id(id)).await;
 
     match resultado {
         Ok(Some(paciente)) => {
@@ -249,11 +243,7 @@ pub async fn actualizar(
 
     let datos = formulario.clone();
     let resultado = bloqueante(move || -> Result<(), PersistenciaError> {
-        let paciente = Paciente::new(
-            id,
-            &datos.identificador_clinica,
-            &datos.nombre_completo,
-        )?;
+        let paciente = Paciente::new(id, &datos.identificador_clinica, &datos.nombre_completo)?;
         LaboratorioRepositoryImpl::new().actualizar_paciente(&paciente)?;
         Ok(())
     })
@@ -324,11 +314,7 @@ pub async fn eliminar(
         );
     }
 
-    match bloqueante(move || {
-        LaboratorioRepositoryImpl::new().eliminar_paciente(id)
-    })
-    .await
-    {
+    match bloqueante(move || LaboratorioRepositoryImpl::new().eliminar_paciente(id)).await {
         Ok(()) => redirigir(
             &estado,
             &sesion,

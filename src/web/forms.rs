@@ -177,6 +177,14 @@ pub struct FormClinica {
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct FormDentista {
+    pub rut: String,
+    pub razon: String,
+    pub giro: String,
+    pub direccion: String,
+    pub comuna: String,
+    pub ciudad: String,
+    pub correo: String,
+
     pub id: String,
     pub clinica_id: String,
     pub clinica_nombre: String,

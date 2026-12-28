@@ -513,7 +513,7 @@ pub fn dibujar(formulario: &mut FormularioUi, font: &Font) -> AccionFormulario {
     };
     if campo_texto(
         Rect::new(col1, y7, ancho_campo, alto_campo),
-        "Cantidad (1 a 14) *",
+        "Cantidad *",
         cantidad_ref,
         foco == Some(Campo::Cantidad),
         es_fija || es_removible,

@@ -143,7 +143,6 @@ impl App {
         let seleccionado = self.primary.seleccionado().cloned();
         let seleccionado_id = self.primary.seleccionado_id();
         let capacidad_activa = self.primary.capacidad_activa();
-        let capacidad_maxima = self.primary.capacidad_maxima();
         let total_visibles = self.primary.total_visibles();
         let total_registros = self.primary.trabajos().len();
         let mensaje_controlador = self.primary.mensaje().to_string();
@@ -230,7 +229,7 @@ impl App {
             AZUL,
         ) && interactivo;
 
-        let etiqueta_capacidad = format!("Activos: {} / {}", capacidad_activa, capacidad_maxima);
+        let etiqueta_capacidad = format!("Activos: {}", capacidad_activa);
         let ancho_capacidad = ancho_texto(&etiqueta_capacidad, 15.0, font);
         texto(
             &etiqueta_capacidad,
@@ -395,7 +394,7 @@ impl App {
             linea("Precio", &format!("${}", trabajo.calcular_precio()), &mut y);
             linea(
                 "Tecnicos",
-                &format!("{} / {}", trabajo.tecnicos().len(), crate::model::TrabajoBase::MAX_TECNICOS),
+                &trabajo.tecnicos().len().to_string(),
                 &mut y,
             );
             if let Some(fija) = trabajo.como_fija() {

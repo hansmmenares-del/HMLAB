@@ -28,7 +28,9 @@ pub use paciente::Paciente;
 pub use protesis_fija::ProtesisFija;
 pub use protesis_removible::ProtesisRemovible;
 pub use trabajador::Trabajador;
-pub use trabajo_dental::{TrabajoBase, TrabajoDental};
+#[cfg(test)]
+pub use trabajo_dental::TrabajoBase;
+pub use trabajo_dental::TrabajoDental;
 pub use transportista_externo::TransportistaExterno;
 
 #[cfg(test)]

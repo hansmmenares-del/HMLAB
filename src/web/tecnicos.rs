@@ -99,10 +99,9 @@ pub async fn agregar(
     };
 
     let _escritura = estado.escritura.lock().await;
-    let resultado = bloqueante(move || {
-        LaboratorioRepositoryImpl::new().asignar_tecnico(id, trabajador_id)
-    })
-    .await;
+    let resultado =
+        bloqueante(move || LaboratorioRepositoryImpl::new().asignar_tecnico(id, trabajador_id))
+            .await;
     match resultado {
         Ok(()) => redirigir(
             &estado,
@@ -138,10 +137,8 @@ pub async fn reemplazar(
         Ok(valor) => valor,
         Err(error) => return redirigir(&estado, &sesion, &destino, "error", mensaje_error(&error)),
     };
-    let nuevo_id = match parsear_i32(
-        &formulario.nuevo_tecnico_id,
-        "Seleccione el nuevo técnico.",
-    ) {
+    let nuevo_id = match parsear_i32(&formulario.nuevo_tecnico_id, "Seleccione el nuevo técnico.")
+    {
         Ok(valor) => valor,
         Err(error) => return redirigir(&estado, &sesion, &destino, "error", mensaje_error(&error)),
     };
@@ -164,7 +161,10 @@ pub async fn reemplazar(
             &sesion,
             &destino,
             "error",
-            format!("No se pudo reemplazar el técnico: {}", mensaje_error(&error)),
+            format!(
+                "No se pudo reemplazar el técnico: {}",
+                mensaje_error(&error)
+            ),
         ),
     }
 }
@@ -188,10 +188,9 @@ pub async fn eliminar(
     };
 
     let _escritura = estado.escritura.lock().await;
-    let resultado = bloqueante(move || {
-        LaboratorioRepositoryImpl::new().eliminar_tecnico(id, trabajador_id)
-    })
-    .await;
+    let resultado =
+        bloqueante(move || LaboratorioRepositoryImpl::new().eliminar_tecnico(id, trabajador_id))
+            .await;
     match resultado {
         Ok(()) => redirigir(
             &estado,

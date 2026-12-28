@@ -10,8 +10,11 @@ mod concurrency;
 mod dashboard;
 mod dentistas;
 mod forms;
+mod operaciones;
 mod pacientes;
+mod perfiles;
 mod render;
+mod sii;
 mod tecnicos;
 mod trabajadores;
 mod trabajos;
@@ -30,6 +33,7 @@ use crate::dao::PersistenciaError;
 
 /// Estado compartido por todas las peticiones HTTP.
 pub struct AppState {
+    accesos: tokio::sync::Mutex<()>,
     pub entorno: Environment<'static>,
     pub sesiones: Mutex<HashMap<String, auth::Sesion>>,
     pub credenciales: auth::Credenciales,
@@ -40,6 +44,7 @@ pub struct AppState {
 impl AppState {
     pub fn nueva() -> Self {
         Self {
+            accesos: tokio::sync::Mutex::new(()),
             entorno: render::crear_entorno(),
             sesiones: Mutex::new(HashMap::new()),
             credenciales: auth::Credenciales::desde_entorno(),
@@ -48,7 +53,7 @@ impl AppState {
     }
 
     /// Crea una sesión nueva y devuelve (token de sesión, token CSRF).
-    pub fn crear_sesion(&self, usuario: &str) -> (String, String) {
+    pub fn crear_sesion(&self, usuario: &str, rol: String) -> (String, String) {
         let token = auth::aleatorio_hex(32);
         let csrf = auth::aleatorio_hex(32);
         let mut sesiones = self.bloquear_sesiones();
@@ -56,6 +61,7 @@ impl AppState {
         sesiones.insert(
             token.clone(),
             auth::Sesion {
+                rol,
                 usuario: usuario.to_string(),
                 csrf: csrf.clone(),
                 expira: Instant::now() + Duration::from_secs(auth::DURACION_SESION_SEGUNDOS),
@@ -74,6 +80,7 @@ impl AppState {
         if let Some(sesion) = sesiones.get(token) {
             if sesion.expira > Instant::now() {
                 return Some(auth::SesionActual {
+                    rol: sesion.rol.clone(),
                     token: token.to_string(),
                     usuario: sesion.usuario.clone(),
                     csrf: sesion.csrf.clone(),
@@ -104,7 +111,9 @@ impl AppState {
 
     pub fn tomar_flash(&self, token: &str) -> Option<auth::Flash> {
         let mut sesiones = self.bloquear_sesiones();
-        sesiones.get_mut(token).and_then(|sesion| sesion.flash.take())
+        sesiones
+            .get_mut(token)
+            .and_then(|sesion| sesion.flash.take())
     }
 
     fn bloquear_sesiones(&self) -> std::sync::MutexGuard<'_, HashMap<String, auth::Sesion>> {
@@ -141,7 +150,9 @@ pub fn mensaje_error(error: &PersistenciaError) -> String {
                 "No se puede completar la operación: el registro tiene relaciones activas o la referencia no existe.".to_string()
             } else if minusculas.contains("data too long") {
                 "Un texto supera el largo máximo permitido por la base de datos.".to_string()
-            } else if minusculas.contains("cannot be null") || minusculas.contains("doesn't have a default value") {
+            } else if minusculas.contains("cannot be null")
+                || minusculas.contains("doesn't have a default value")
+            {
                 "Falta un dato obligatorio para guardar el registro.".to_string()
             } else {
                 format!("Error de base de datos: {mensaje}")
@@ -174,6 +185,17 @@ pub fn csrf_invalido(estado: &AppState, usuario: Option<&str>) -> Response {
 
 pub fn construir_router(estado: Arc<AppState>) -> Router {
     let protegidas = Router::new()
+        .route("/perfiles", get(perfiles::ver).post(perfiles::guardar))
+        .route("/sii", post(sii::enviar))
+        .route("/buscar", get(operaciones::buscar))
+        .route("/acerca", get(operaciones::acerca))
+        .route("/trabajos/{id}/descripcion", post(operaciones::descripcion))
+        .route("/consultas", get(operaciones::consultas))
+        .route(
+            "/cuentas",
+            get(operaciones::cuentas).post(operaciones::emitir),
+        )
+        .route("/cuentas/{id}", get(operaciones::ver))
         .route("/", get(dashboard::index))
         .route("/logout", post(auth::cerrar_sesion))
         .route("/trabajos", get(trabajos::listar).post(trabajos::crear))
@@ -197,18 +219,12 @@ pub fn construir_router(estado: Arc<AppState>) -> Router {
         .route("/clinicas/{id}", post(clinicas::actualizar))
         .route("/clinicas/{id}/editar", get(clinicas::editar))
         .route("/clinicas/{id}/eliminar", post(clinicas::eliminar))
-        .route(
-            "/dentistas",
-            get(dentistas::listar).post(dentistas::crear),
-        )
+        .route("/dentistas", get(dentistas::listar).post(dentistas::crear))
         .route("/dentistas/nuevo", get(dentistas::nuevo))
         .route("/dentistas/{id}", post(dentistas::actualizar))
         .route("/dentistas/{id}/editar", get(dentistas::editar))
         .route("/dentistas/{id}/eliminar", post(dentistas::eliminar))
-        .route(
-            "/pacientes",
-            get(pacientes::listar).post(pacientes::crear),
-        )
+        .route("/pacientes", get(pacientes::listar).post(pacientes::crear))
         .route("/pacientes/nuevo", get(pacientes::nuevo))
         .route("/pacientes/{id}", post(pacientes::actualizar))
         .route("/pacientes/{id}/editar", get(pacientes::editar))
@@ -220,10 +236,7 @@ pub fn construir_router(estado: Arc<AppState>) -> Router {
         .route("/trabajadores/nuevo", get(trabajadores::nuevo))
         .route("/trabajadores/{id}", post(trabajadores::actualizar))
         .route("/trabajadores/{id}/editar", get(trabajadores::editar))
-        .route(
-            "/trabajadores/{id}/eliminar",
-            post(trabajadores::eliminar),
-        )
+        .route("/trabajadores/{id}/eliminar", post(trabajadores::eliminar))
         .route_layer(middleware::from_fn_with_state(
             estado.clone(),
             auth::requerir_sesion,

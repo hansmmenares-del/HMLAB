@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Cuentas internas</h1>
+<form method="post" class="formulario panel">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <h2>Nueva cuenta</h2>
+  <p>Seleccione trabajos en <a href="/consultas">Consultas</a> o ingrese sus ID separados por comas. Se conservarán los datos y precios actuales.</p>
+  <div class="grid-campos">
+    <label class="campo">ID de trabajos<input id="ids" name="ids" required placeholder="1, 2"></label>
+    <label class="campo">ID de tarifas adicionales, una vez por concepto<input name="extras" placeholder="3, 4"></label>
+  </div>
+  <label class="campo">Observaciones<textarea name="nota"></textarea></label>
+  <button class="btn btn-primario">Guardar cuenta interna</button>
+</form>
+<section class="panel">
+<h2>Tarifas adicionales · CLP</h2>
+{% for id,nombre,precio in tarifas + [[0,"",""]] %}
+<form class="acciones" method="post">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<input type="hidden" name="id" value="{{ id }}">
+<strong>{{ id if id else 'Nueva' }}</strong>
+<input required name="concepto" aria-label="Concepto" placeholder="Concepto" value="{{ nombre }}">
+<input required name="precio" aria-label="Precio" type="number" min="0" step=".01" value="{{ precio }}">
+<button class="btn" name="accion" value="tarifa">{{ 'Guardar' if id else 'Crear' }}</button>
+{% if id %}<button class="btn btn-peligro" name="accion" value="eliminar">Eliminar</button>{% endif %}
+</form>
+{% endfor %}
+</section>
+<section class="panel"><h2>Historial</h2>
+{% for id,fecha,autor,total in historial %}<p><a href="/cuentas/{{ id }}">Cuenta #{{ id }}</a> · {{ fecha }} · {{ autor }} · $ {{ total }}</p>{% else %}Sin cuentas.{% endfor %}
+</section>
+{% endblock %}

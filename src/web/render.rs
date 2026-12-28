@@ -11,10 +11,25 @@ use serde_json::{json, Value};
 use super::AppState;
 
 const PLANTILLAS: &[(&str, &str)] = &[
+    (
+        "perfiles.html",
+        include_str!("../../templates/perfiles.html"),
+    ),
+    ("buscar.html", include_str!("../../templates/buscar.html")),
+    (
+        "consultas.html",
+        include_str!("../../templates/consultas.html"),
+    ),
+    ("cuentas.html", include_str!("../../templates/cuentas.html")),
+    ("cuenta.html", include_str!("../../templates/cuenta.html")),
     ("base.html", include_str!("../../templates/base.html")),
+    ("acerca.html", include_str!("../../templates/acerca.html")),
     ("login.html", include_str!("../../templates/login.html")),
     ("error.html", include_str!("../../templates/error.html")),
-    ("dashboard.html", include_str!("../../templates/dashboard.html")),
+    (
+        "dashboard.html",
+        include_str!("../../templates/dashboard.html"),
+    ),
     (
         "trabajos_lista.html",
         include_str!("../../templates/trabajos_lista.html"),
@@ -27,7 +42,10 @@ const PLANTILLAS: &[(&str, &str)] = &[
         "trabajo_form.html",
         include_str!("../../templates/trabajo_form.html"),
     ),
-    ("tecnicos.html", include_str!("../../templates/tecnicos.html")),
+    (
+        "tecnicos.html",
+        include_str!("../../templates/tecnicos.html"),
+    ),
     (
         "clinicas_lista.html",
         include_str!("../../templates/clinicas_lista.html"),
@@ -82,6 +100,15 @@ pub fn renderizar_estado(
     contexto: Value,
     estado_http: StatusCode,
 ) -> Response {
+    let mut contexto = contexto;
+    if let Some(csrf) = contexto["csrf"].as_str() {
+        let rol = estado
+            .bloquear_sesiones()
+            .values()
+            .find(|s| s.csrf == csrf)
+            .map(|s| s.rol.clone());
+        contexto["rol"] = json!(rol);
+    }
     match estado
         .entorno
         .get_template(plantilla)
@@ -134,7 +161,10 @@ pub async fn css() -> Response {
 
 pub async fn js() -> Response {
     (
-        [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
+        [(
+            header::CONTENT_TYPE,
+            "application/javascript; charset=utf-8",
+        )],
         include_str!("../../static/app.js"),
     )
         .into_response()
@@ -149,4 +179,3 @@ pub async fn no_encontrado(State(estado): State<Arc<AppState>>) -> Response {
         "La dirección solicitada no existe en el sistema.",
     )
 }
-

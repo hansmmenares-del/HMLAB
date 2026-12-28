@@ -6,7 +6,9 @@
     <p class="muted">{{ trabajo.tipo }} · Precio total: <strong>{{ trabajo.precio }}</strong></p>
   </div>
   <div class="acciones">
-    <a class="btn btn-secundario" href="/trabajos">Volver</a>
+    <a class="btn btn-secundario" href="/buscar">Buscar</a>
+    {% if rol != "tecnico" %}
+    <a class="btn" href="/cuentas?ids={{ trabajo.id }}">Crear cuenta</a>
     <a class="btn btn-primario" href="/trabajos/{{ trabajo.id }}/editar">Editar</a>
     <a class="btn btn-secundario" href="/trabajos/{{ trabajo.id }}/tecnicos">Gestionar técnicos</a>
     {% if trabajo.siguiente %}
@@ -21,9 +23,17 @@
       <input type="hidden" name="version" value="{{ trabajo.huella }}">
       <button type="submit" class="btn btn-peligro">Eliminar</button>
     </form>
+    {% endif %}
   </div>
 </div>
-
+<form method="post" class="formulario panel" action="/trabajos/{{ trabajo.id }}/descripcion">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <textarea hidden name="original">{{ trabajo.descripcion }}</textarea>
+  <label class="campo">Descripción para la cuenta interna
+    <textarea required rows="3" name="descripcion">{{ trabajo.descripcion }}</textarea>
+  </label>
+  <button class="btn btn-primario">Guardar descripción</button>
+</form>
 <div class="rejilla-dos">
   <section class="panel">
     <h2>Datos generales</h2>

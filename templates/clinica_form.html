@@ -14,7 +14,7 @@
   <div class="grid-campos">
     <div class="campo">
       <label for="id">ID *</label>
-      <input id="id" name="id" type="number" value="{{ form.id }}" {% if es_edicion %}readonly{% endif %}>
+      <input id="id" name="id" type="number" value="{{ form.id }}" readonly>
       {% if es_edicion %}<p class="ayuda">El ID no se puede cambiar.</p>{% endif %}
     </div>
     <div class="campo">

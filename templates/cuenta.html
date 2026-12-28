@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="acciones no-print">
+{% for campo in ["Paciente","Clínica","Dentista","Técnicos","Receptor"] %}
+<label><input type="checkbox" checked data-visible="{{ campo }}"> {{ campo }}</label>
+{% endfor %}
+<button id="imprimir" class="btn btn-primario">Imprimir / PDF</button>
+</div>
+<article class="panel">
+<h1>Cuenta interna #{{ id }}</h1>
+<p>{{ fecha }} · {{ autor }} · Sin validez tributaria</p>
+{% for t in d.lineas %}
+<section class="linea">
+<h2>{{ t.Trabajo }} {{ t.Tipo }} <strong style="float:right">${{ t.Total }}</strong></h2>
+<p class="texto">{{ t["Descripción"] }}</p>
+{% if t.ID %}
+<p>{{ t.Fecha }} · {{ t.Material }} · {{ t.Cantidad }} × ${{ t.Unitario }} más base</p>
+<p data-dato="Paciente"><b>Paciente</b> {{ t.Paciente }} · {{ t.Ficha }}</p>
+<p data-dato="Clínica"><b>Clínica</b> {{ t["Clínica"] }} · {{ t["Dirección"] }} · {{ t.Comuna }}</p>
+<p data-dato="Dentista"><b>Dentista</b> {{ t.Dentista }} {{ t["Teléfono"] or "" }}</p>
+<p data-dato="Técnicos"><b>Técnicos</b> {{ t["Técnicos"] or "Sin asignar" }}</p>
+{% if t.Receptor %}<p data-dato="Receptor"><b>Receptor</b> {{ t.Receptor.rut }} · {{ t.Receptor.razon }} · {{ t.Receptor.giro }} · {{ t.Receptor.direccion }} · {{ t.Receptor.comuna }} · {{ t.Receptor.ciudad }} · {{ t.Receptor.correo }}</p>{% endif %}
+{% endif %}
+</section>
+{% endfor %}
+<p class="texto">{{ d.nota }}</p><h2>Total CLP ${{ d.total }}</h2>
+</article>
+{% if rol=="admin" %}
+<section class="panel no-print">
+<h2>Envío al SII</h2>
+<p>Esta cuenta no genera un DTE. Verifique el receptor, montos y folio del sobre XML firmado externamente. Solo se envía el archivo elegido. Tamaño máximo de carga 2 MiB.</p>
+<form id="sii" data-token="{{ csrf }}">
+<select aria-label="Ambiente" name="ambiente"><option value="certificacion">Certificación</option><option value="produccion">Producción</option></select>
+<input type="file" name="archivo" accept=".xml" required>
+<button class="btn">Enviar XML firmado</button>
+</form>
+<pre id="respuesta" class="texto" role="status"></pre>
+</section>
+{% endif %}
+{% endblock %}

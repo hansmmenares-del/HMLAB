@@ -41,9 +41,6 @@ pub struct ClinicaDental {
 }
 
 impl ClinicaDental {
-    /// Máximo de trabajos no entregados por clínica.
-    pub const MAX_TRABAJOS_ACTIVOS: usize = 10;
-
     /// Crea una clínica con identificador positivo y datos obligatorios.
     pub fn new(
         id: i32,
@@ -144,7 +141,6 @@ impl ClinicaDental {
         Ok(())
     }
 
-    /// Registra un trabajo si la clínica no supera sus diez trabajos no entregados.
     pub fn registrar_trabajo(&mut self, trabajo: &TrabajoDental) -> Result<(), ErrorDominio> {
         if trabajo.clinica().id() != self.id {
             return Err(ErrorDominio::validacion(
@@ -154,16 +150,6 @@ impl ClinicaDental {
         if self.trabajos.iter().any(|t| t.codigo() == trabajo.codigo()) {
             return Err(ErrorDominio::validacion(
                 "El trabajo ya está registrado en la clínica.",
-            ));
-        }
-        let activos = self
-            .trabajos
-            .iter()
-            .filter(|t| t.estado() != EstadoTrabajo::ENTREGADO)
-            .count();
-        if activos >= Self::MAX_TRABAJOS_ACTIVOS {
-            return Err(ErrorDominio::estado_invalido(
-                "La clínica alcanzó el máximo de 10 trabajos no entregados.",
             ));
         }
         self.trabajos.push(TrabajoEnClinica {

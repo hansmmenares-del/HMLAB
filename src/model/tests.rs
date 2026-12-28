@@ -125,7 +125,7 @@ fn calcula_precio_protesis_removible() {
 
 #[test]
 fn rechaza_cantidades_invalidas_en_protesis_fija() {
-    for cantidad in [-1, 0, 15, 100] {
+    for cantidad in [-1, 0] {
         let resultado = ProtesisFija::new(
             "LAB-000001",
             paciente(1),
@@ -145,7 +145,7 @@ fn rechaza_cantidades_invalidas_en_protesis_fija() {
 
 #[test]
 fn rechaza_cantidades_invalidas_en_protesis_removible() {
-    for cantidad in [-5, 0, 15, 20] {
+    for cantidad in [-5, 0] {
         let resultado = ProtesisRemovible::new(
             "LAB-000001",
             paciente(1),
@@ -210,7 +210,8 @@ fn acepta_valor_unitario_cero() {
 
 #[test]
 fn valida_codigo_de_trabajo() {
-    for codigo in ["", "LAB-1", "LAB-0000001", "ABC-000001", "LAB-00A001", "LAB-00001"] {
+    assert!(crear_fija("LAB-1000000", 1, 1, Decimal::ONE).es_fija());
+    for codigo in ["", "LAB-1", "ABC-000001", "LAB-00A001", "LAB-00001"] {
         let resultado = ProtesisFija::new(
             codigo,
             paciente(1),
@@ -612,17 +613,12 @@ fn despacho_y_entrega_exigen_responsable() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn permite_maximo_tres_tecnicos() {
+fn permite_asignar_varios_tecnicos() {
     let mut trabajo = crear_fija("LAB-000001", 1, 1, Decimal::new(85_000, 0));
-    for id in 1..=3 {
+    for id in 1..=12 {
         trabajo.agregar_tecnico(&trabajador_tecnico(id)).unwrap();
     }
-    assert_eq!(trabajo.tecnicos().len(), TrabajoBase::MAX_TECNICOS);
-    assert_eq!(trabajo.tecnicos().len(), 3);
-
-    let cuarto = trabajo.agregar_tecnico(&trabajador_tecnico(4));
-    assert!(cuarto.is_err());
-    assert_eq!(trabajo.tecnicos().len(), 3);
+    assert_eq!(trabajo.tecnicos().len(), 12);
 }
 
 #[test]
@@ -716,163 +712,19 @@ fn trabajo_requiere_responsable_valido_de_retiro() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn controla_capacidad_por_clinica() {
-    let mut capacidad = CapacidadLaboratorio::new();
-    for numero in 1..=10 {
-        let codigo = format!("LAB-{numero:06}");
-        capacidad
-            .registrar_trabajo(crear_fija(&codigo, 1, 1, Decimal::new(85_000, 0)))
-            .expect("cupo disponible en la clínica");
+fn admite_trabajos_sin_cupos_por_clinica_tipo_o_total() {
+    let mut registro = CapacidadLaboratorio::new();
+    let mut clinica = clinica_con_dentista(1);
+    for n in 1..=120 {
+        let codigo = format!("LAB-{n:06}");
+        let crear = if n % 2 == 0 { crear_fija } else { crear_removible };
+        let trabajo = crear(&codigo, 1, 100, Decimal::new(85000, 0));
+        clinica.registrar_trabajo(&trabajo).unwrap();
+        registro.registrar_trabajo(trabajo).unwrap();
     }
-    assert_eq!(capacidad.contar_activos_por_clinica(1), 10);
-
-    let rechazado = capacidad.registrar_trabajo(crear_fija(
-        "LAB-000011",
-        1,
-        1,
-        Decimal::new(85_000, 0),
-    ));
-    assert!(rechazado.is_err());
-
-    // Otra clínica sí tiene cupo.
-    capacidad
-        .registrar_trabajo(crear_fija(
-            "LAB-000012",
-            2,
-            1,
-            Decimal::new(85_000, 0),
-        ))
-        .expect("otra clínica tiene cupo");
-
-    // Un trabajo entregado deja de contar para la clínica.
-    capacidad
-        .obtener_trabajo_mut("LAB-000001")
-        .unwrap()
-        .set_estado(EstadoTrabajo::ENTREGADO);
-    assert_eq!(capacidad.contar_activos_por_clinica(1), 9);
-    capacidad
-        .registrar_trabajo(crear_fija(
-            "LAB-000013",
-            1,
-            1,
-            Decimal::new(85_000, 0),
-        ))
-        .expect("la clínica liberó un cupo");
-}
-
-#[test]
-fn controla_capacidad_total_del_laboratorio() {
-    let mut capacidad = CapacidadLaboratorio::new();
-    // 30 prótesis fijas en clínicas 1..3 (10 por clínica).
-    for numero in 1..=30 {
-        let clinica_id = ((numero - 1) / 10) + 1;
-        let codigo = format!("LAB-{numero:06}");
-        capacidad
-            .registrar_trabajo(crear_fija(&codigo, clinica_id, 1, Decimal::new(85_000, 0)))
-            .expect("cupo fijo disponible");
-    }
-    // 20 prótesis removibles en clínicas 4 y 5 (10 por clínica).
-    for numero in 31..=50 {
-        let clinica_id = ((numero - 31) / 10) + 4;
-        let codigo = format!("LAB-{numero:06}");
-        capacidad
-            .registrar_trabajo(crear_removible(
-                &codigo,
-                clinica_id,
-                1,
-                Decimal::new(25_000, 0),
-            ))
-            .expect("cupo removible disponible");
-    }
-    assert_eq!(capacidad.contar_activos(), 50);
-    assert_eq!(capacidad.contar_activos_por_tipo("FIJA").unwrap(), 30);
-    assert_eq!(
-        capacidad.contar_activos_por_tipo("REMOVIBLE").unwrap(),
-        20
-    );
-
-    let rechazado = capacidad.registrar_trabajo(crear_fija(
-        "LAB-000051",
-        6,
-        1,
-        Decimal::new(85_000, 0),
-    ));
-    assert!(rechazado.is_err());
-
-    // Al entregar un trabajo se libera capacidad total.
-    capacidad
-        .obtener_trabajo_mut("LAB-000001")
-        .unwrap()
-        .set_estado(EstadoTrabajo::ENTREGADO);
-    assert_eq!(capacidad.contar_activos(), 49);
-    capacidad
-        .registrar_trabajo(crear_fija("LAB-000051", 6, 1, Decimal::new(85_000, 0)))
-        .expect("hay un cupo libre");
-}
-
-#[test]
-fn controla_capacidad_de_protesis_fijas() {
-    let mut capacidad = CapacidadLaboratorio::new();
-    for numero in 1..=30 {
-        let clinica_id = ((numero - 1) / 10) + 1;
-        let codigo = format!("LAB-{numero:06}");
-        capacidad
-            .registrar_trabajo(crear_fija(&codigo, clinica_id, 1, Decimal::new(85_000, 0)))
-            .expect("cupo fijo disponible");
-    }
-    assert_eq!(capacidad.contar_activos_por_tipo("FIJA").unwrap(), 30);
-
-    let rechazado = capacidad.registrar_trabajo(crear_fija(
-        "LAB-000031",
-        4,
-        1,
-        Decimal::new(85_000, 0),
-    ));
-    assert!(rechazado.is_err());
-
-    // El tipo removible todavía tiene cupo.
-    capacidad
-        .registrar_trabajo(crear_removible(
-            "LAB-000032",
-            4,
-            1,
-            Decimal::new(25_000, 0),
-        ))
-        .expect("cupo removible disponible");
-}
-
-#[test]
-fn controla_capacidad_de_protesis_removibles() {
-    let mut capacidad = CapacidadLaboratorio::new();
-    for numero in 1..=20 {
-        let clinica_id = ((numero - 1) / 10) + 1;
-        let codigo = format!("LAB-{numero:06}");
-        capacidad
-            .registrar_trabajo(crear_removible(
-                &codigo,
-                clinica_id,
-                1,
-                Decimal::new(25_000, 0),
-            ))
-            .expect("cupo removible disponible");
-    }
-    assert_eq!(
-        capacidad.contar_activos_por_tipo("REMOVIBLE").unwrap(),
-        20
-    );
-
-    let rechazado = capacidad.registrar_trabajo(crear_removible(
-        "LAB-000021",
-        3,
-        1,
-        Decimal::new(25_000, 0),
-    ));
-    assert!(rechazado.is_err());
-
-    // El tipo fija todavía tiene cupo.
-    capacidad
-        .registrar_trabajo(crear_fija("LAB-000022", 3, 1, Decimal::new(85_000, 0)))
-        .expect("cupo fijo disponible");
+    assert_eq!(registro.contar_activos_por_clinica(1), 120);
+    assert_eq!(registro.contar_activos_por_tipo("FIJA").unwrap(), 60);
+    assert_eq!(registro.contar_activos_por_tipo("REMOVIBLE").unwrap(), 60);
 }
 
 #[test]

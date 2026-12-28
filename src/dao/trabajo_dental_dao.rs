@@ -14,7 +14,7 @@ pub trait TrabajoDentalDao {
 
     /// Inserta un trabajo y su detalle de prótesis en una transacción.
     ///
-    /// Valida las capacidades del laboratorio y de la clínica, y actualiza el ID
+    /// Actualiza el ID
     /// generado en el trabajo recibido.
     fn insertar(&self, trabajo: &mut TrabajoDental) -> Result<(), PersistenciaError>;
 

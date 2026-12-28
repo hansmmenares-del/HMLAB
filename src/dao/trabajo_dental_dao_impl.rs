@@ -12,8 +12,8 @@ use crate::dao::sql_util::{
 use crate::dao::TrabajoDentalDao;
 use crate::model::constants::{EstadoTrabajo, FuncionTrabajador, TipoEstructura, TipoMaterial};
 use crate::model::{
-    CapacidadLaboratorio, ClinicaDental, Dentista, ErrorDominio, Paciente, ProtesisFija,
-    ProtesisRemovible, ResponsableRetiro, Trabajador, TrabajoBase, TrabajoDental,
+    ClinicaDental, Dentista, ErrorDominio, Paciente, ProtesisFija,
+    ProtesisRemovible, ResponsableRetiro, Trabajador, TrabajoDental,
     TransportistaExterno,
 };
 
@@ -92,14 +92,9 @@ impl TrabajoDentalDaoImpl {
         "SELECT estado FROM trabajo_dental WHERE id = ? FOR UPDATE";
     const SQL_CONTAR_ASIGNACION: &'static str =
         "SELECT COUNT(*) FROM trabajo_tecnico WHERE trabajo_id = ? AND trabajador_id = ?";
-    const SQL_CONTAR_TECNICOS_TRABAJO: &'static str =
-        "SELECT COUNT(*) FROM trabajo_tecnico WHERE trabajo_id = ?";
     const SQL_OBTENER_FUNCION_TRABAJADOR: &'static str =
         "SELECT funcion FROM trabajador WHERE id = ?";
 
-    /// Bloqueo consultivo que serializa las validaciones de capacidad.
-    const BLOQUEO_CAPACIDAD: &'static str = "laboratorio_dental_capacidad";
-    const ESPERA_BLOQUEO_SEGUNDOS: u32 = 10;
 
     /// Crea el DAO con la configuración tomada del entorno.
     pub fn new() -> Self {
@@ -402,64 +397,6 @@ impl TrabajoDentalDao for TrabajoDentalDaoImpl {
             let mut conexion = self.conectar()?;
             let mut tx = conexion.start_transaction(TxOpts::default())?;
 
-            // Bloqueo consultivo para evitar sobreasignación por operaciones concurrentes.
-            let bloqueo: Option<i32> = tx.exec_first(
-                "SELECT GET_LOCK(?, ?)",
-                (Self::BLOQUEO_CAPACIDAD, Self::ESPERA_BLOQUEO_SEGUNDOS),
-            )?;
-            if bloqueo != Some(1) {
-                return Err(PersistenciaError::base_datos(
-                    "No se pudo obtener el bloqueo de capacidad del laboratorio.",
-                ));
-            }
-
-            if trabajo.estado() != EstadoTrabajo::ENTREGADO {
-                let activos: Option<i64> = tx.query_first(Self::SQL_CONTAR_ACTIVOS)?;
-                if activos.unwrap_or(0) as usize >= CapacidadLaboratorio::MAX_TRABAJOS_ACTIVOS {
-                    return Err(ErrorDominio::capacidad(
-                        "El laboratorio alcanzó su capacidad máxima de 50 trabajos activos.",
-                    )
-                    .into());
-                }
-
-                if trabajo.es_fija() {
-                    let activos_fija: Option<i64> =
-                        tx.exec_first(Self::SQL_CONTAR_ACTIVOS_TIPO, ("FIJA",))?;
-                    if activos_fija.unwrap_or(0) as usize
-                        >= CapacidadLaboratorio::MAX_PROTESIS_FIJA
-                    {
-                        return Err(ErrorDominio::capacidad(
-                            "Se alcanzó la capacidad máxima de 30 prótesis fijas activas.",
-                        )
-                        .into());
-                    }
-                }
-
-                if trabajo.es_removible() {
-                    let activos_removible: Option<i64> =
-                        tx.exec_first(Self::SQL_CONTAR_ACTIVOS_TIPO, ("REMOVIBLE",))?;
-                    if activos_removible.unwrap_or(0) as usize
-                        >= CapacidadLaboratorio::MAX_PROTESIS_REMOVIBLE
-                    {
-                        return Err(ErrorDominio::capacidad(
-                            "Se alcanzó la capacidad máxima de 20 prótesis removibles activas.",
-                        )
-                        .into());
-                    }
-                }
-
-                let activos_clinica: Option<i64> = tx.exec_first(
-                    Self::SQL_CONTAR_ACTIVOS_CLINICA,
-                    (trabajo.clinica().id(),),
-                )?;
-                if activos_clinica.unwrap_or(0) as usize >= ClinicaDental::MAX_TRABAJOS_ACTIVOS {
-                    return Err(ErrorDominio::capacidad(
-                        "La clínica alcanzó el máximo de 10 trabajos no entregados.",
-                    )
-                    .into());
-                }
-            }
-
             let mut valores = Vec::with_capacity(13);
             valores.push(Value::from(trabajo.codigo().to_string()));
             valores.extend(Self::valores_datos_comunes(trabajo));
@@ -505,8 +442,6 @@ impl TrabajoDentalDao for TrabajoDentalDaoImpl {
         .map_err(|error: PersistenciaError| {
             error.con_contexto("Error al insertar el trabajo dental")
         })
-        // La conexión se cierra al salir de la función y MariaDB libera el
-        // bloqueo consultivo automáticamente.
     }
 
     fn actualizar(&self, trabajo: &TrabajoDental) -> Result<(), PersistenciaError> {
@@ -669,16 +604,6 @@ impl TrabajoDentalDao for TrabajoDentalDaoImpl {
                 .into());
             }
 
-            let cantidad: Option<i64> = tx.exec_first(
-                Self::SQL_CONTAR_TECNICOS_TRABAJO,
-                (trabajo_id,),
-            )?;
-            if cantidad.unwrap_or(0) as usize >= TrabajoBase::MAX_TECNICOS {
-                return Err(ErrorDominio::estado_invalido(
-                    "Un trabajo no puede tener más de tres técnicos.",
-                )
-                .into());
-            }
 
             tx.exec_drop(Self::SQL_INSERTAR_TECNICO, (trabajo_id, trabajador_id))?;
             tx.commit()?;

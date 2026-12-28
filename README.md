@@ -30,7 +30,6 @@
 </p>
 
 <p align="center">
-  <a href="#verification"><img src="https://img.shields.io/badge/tests-34%20passing-16A34A?style=for-the-badge&logo=checkmarx&logoColor=white" alt="34 tests passing"></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/LAN%20ready-0.0.0.0%3A8080-0891B2?style=for-the-badge&logo=googlechrome&logoColor=white" alt="LAN ready"></a>
   <a href="#web-implementation"><img src="https://img.shields.io/badge/UI-Espa%C3%B1ol-BE185D?style=for-the-badge" alt="Spanish UI"></a>
   <a href="https://github.com/hansmmenares-del/HMLAB/stargazers"><img src="https://img.shields.io/github/stars/hansmmenares-del/HMLAB?style=for-the-badge&logo=github&color=F5C542" alt="GitHub stars"></a>
@@ -46,14 +45,14 @@
 
 Purpose, in direct technical terms:
 
-> Centralize and control the complete operational workflow of the dental laboratory: clinics, dentists, patients, internal workers, dental works (fixed and removable prostheses), assigned technicians, prices, capacity limits, and sequential work states, through a multi-user LAN browser interface backed by one relational database.
+> Centralize and control the complete operational workflow of the dental laboratory: clinics, dentists, patients, internal workers, dental works (fixed and removable prostheses), assigned technicians, prices, active counts, and sequential work states, through a multi-user LAN browser interface backed by one relational database.
 
 The system replaces the single-workstation desktop workflow with a **browser-based client/server model**:
 
 - **One backend process** written in Rust.
 - **One database** (MariaDB, database `laboratorio_dental`).
 - **Many browser clients** on the same LAN share sessions, data, validations, and concurrency rules.
-- **No database migrations**: the existing tables, relationships, and data are preserved.
+- Apply [migration 001](migrations/001_operaciones.sql) before starting this version.
 - The original domain model, DAO, repository, and controller layers are reused. The active presentation layer is now `src/web`, not the legacy desktop UI in `src/ui`.
 
 > [!NOTE]
@@ -63,7 +62,7 @@ The system replaces the single-workstation desktop workflow with a **browser-bas
 
 | 🦀 Backend | 🌐 Interface | 🗄️ Persistence | 🔐 Access | 🧪 Quality |
 |:---|:---|:---|:---|:---|
-| Rust 2021 + Axum 0.8 + Tokio | Server-rendered HTML + responsive CSS + minimal JS | MariaDB 11.8 via `mysql` crate 26 | LAN web on `0.0.0.0:8080`, server-side sessions | 34 unit tests, 0 compiler warnings |
+| Rust 2021 + Axum 0.8 + Tokio | Server-rendered HTML + responsive CSS + minimal JS | MariaDB 11.8 via `mysql` crate 26 | LAN web on `0.0.0.0:8080`, server-side sessions | Rust unit tests |
 
 ---
 
@@ -78,12 +77,10 @@ The system replaces the single-workstation desktop workflow with a **browser-bas
 | **Clinics, dentists, patients** | External reference entities stored in the system (not application users). | Single, validated record of who requested and received each work. |
 
 > [!IMPORTANT]
-> The current authentication model is a **single shared administrator account**. All internal staff use it; there are no per-role users or audit trails yet. See [Security and limitations](#security-and-limitations).
 
 ### How it helps Laboratorio HM Dental
 
 - **One shared operational database.** Staff work from the same data at the same time instead of relying on one computer.
-- **Capacity protection.** The system blocks new works when limits are reached: **50 active works**, **30 fixed**, **20 removable**, and **10 per clinic**. Checks run inside database transactions with locking.
 - **Automatic, auditable pricing.** Prices are calculated with decimal arithmetic, not manual spreadsheet formulas.
 - **Workflow discipline.** State changes follow a strict sequence and invalid transitions are rejected before touching the database.
 - **Fewer related-data errors.** A dentist must belong to the work's clinic; foreign keys and validations enforce consistency.
@@ -97,41 +94,39 @@ The system replaces the single-workstation desktop workflow with a **browser-bas
 
 | Area | Included |
 |:---|:---|
-| 🔐 **Authentication** | Login with server-side sessions, logout, protected routes, `HttpOnly` + `SameSite=Lax` cookie, CSRF token per session, Argon2 password hash in memory. |
+| 🔐 **Authentication** | Login with server-side sessions, logout, protected routes, `HttpOnly` + `SameSite=Lax` cookie, CSRF token per session, Argon2 password hashes. |
 | 🦷 **Dental works** | Create, list with search/state/type filters, view detail, edit, delete; fixed and removable prostheses; automatic price; capacity counters. |
 | 🏥 **Clinics** | List, create, edit, delete; associated dentists; active works count per clinic. |
 | 👨‍⚕️ **Dentists** | List, create, edit, delete; clinic association; filtered read by clinic. |
 | 🧑‍🦱 **Patients** | List, create, edit, delete; unique clinic identifier. |
 | 👷 **Workers** | List, create, edit, delete; functions `TECNICO`, `SECRETARIA`, `ADMINISTRACION`, `TRANSPORTE`, `OTRO`. |
-| 🛠️ **Technician assignment** | Add, replace, and remove technicians per work; maximum 3; only `TECNICO`; blocked after `REGISTRADO`. |
+| 🛠️ **Technician assignment** | Add, replace, and remove technicians per work; only `TECNICO`; blocked after `REGISTRADO`. |
 | 🔁 **Workflow** | Sequential state machine with 8 states; `ENTREGADO` is final; model rules for technicians, activities, dates, and responsible parties. |
-| ⚡ **Concurrency** | In-process write lock, optimistic version fingerprints, 409 conflict on stale edits, database advisory lock for capacity, row locks for technician changes. |
+| ⚡ **Concurrency** | In-process write lock, optimistic version fingerprints, 409 conflict on stale edits, row locks for technician changes. |
 | 🖥️ **UI/UX** | Responsive layout, consistent navigation, tables, forms, success/error messages, delete confirmation, loading state, empty states, Spanish labels. |
 
 ---
 
 ## Business rules
 
-### Capacity limits
+### Jobs, accounts and billing
 
-Active works are all works whose state is **not** `ENTREGADO`.
+Job counts, technicians per job and positive prosthesis quantities have no application quota. A code starts with `LAB-` and at least six digits. Keep the unique index. Check the existing database for narrow columns, old check constraints or triggers before using larger values.
 
-```mermaid
-xychart-beta
-    title "Active work limits"
-    x-axis [Total, Fija, Removible, Por clinica]
-    y-axis "Maximum active works" 0 --> 50
-    bar [50, 30, 20, 10]
-```
+1. Back up the existing MariaDB database. Apply [001_operaciones.sql](migrations/001_operaciones.sql) once with a migration account. This adds a nullable JSON receiver to dentists and creates the profile, account, tariff and bill tables. It requires the original tables. Give the runtime account SELECT, INSERT, UPDATE and DELETE on the application tables.
+2. Set a strong, private `LABORATORIO_ADMIN_PASSWORD` through the server environment. The recovery account defaults to username `admin`. Start one server process and use **Accesos** to create individual logins with unique passwords of at least 12 characters. Profiles map to one of three permission sets. Reassign users before deleting their profile. Access changes invalidate all managed sessions. The recovery account is managed through the environment.
+3. **Técnico** searches by job ID, LAB code, patient ID, clinic identifier or patient name in **Buscar**. The technician can read job details and update the description. This text prints on subsequent internal bills. Editing text never adds a charge automatically.
+4. **Secretaría** manages operational records, job prices and additional tariffs. **Consultas** offers selectable tables, combined column filters, pickup date (fecha de retiro) and amount ranges, plus count or total by column in bar, pie and doughnut charts. Filters run in the browser on the selected dataset. Only give access to authorized staff.
+5. Select visible jobs and choose **Crear cuenta con selección**. Review IDs and enter any additional tariff IDs. Each ID is charged once per list. **Cuentas** keeps a snapshot with the current descriptions, prices, technicians, clinic, patient and receiver. Choose which details to print or save as PDF. Visibility settings only affect printing. Protect these health records and backups.
+6. **Administrador** includes operational access, user/profile management and SII upload. Use HTTPS and restrict access to the lab network.
 
-| Limit | Value | Enforcement |
-|:---|---:|:---|
-| Active works in the laboratory | **50** | Service validation + SQL count under advisory lock + UI counters |
-| Active fixed prostheses | **30** | Service validation + SQL count under advisory lock |
-| Active removable prostheses | **20** | Service validation + SQL count under advisory lock |
-| Active works per clinic | **10** | Service validation + SQL count under advisory lock |
-| Technicians per work | **3** | Domain method `agregar_tecnico` + transactional row lock in DAO |
-| Workers with function `TECNICO` per work | Only `TECNICO` | Domain validation + DAO function check |
+### Chilean SII
+
+Dentist forms require the invoice recipient's RUT with check digit, legal name, business activity, address, municipality, city and email. Complete older records before billing. Internal bills have no tax validity.
+
+The administrator can upload an externally prepared, signed `EnvioDTE` XML from an internal bill. Provision the certificate, CAF, authorized folios and SII authentication separately. Set `SII_AMBIENTE=certificacion`, `SII_RUT_ENVIA` and `SII_RUT_EMISOR` (no dots, include hyphen and uppercase check digit), plus a current `SII_TOKEN` through secure server settings. Refresh the token and restart when it expires. The selected environment must match the server. Certification targets maullin.sii.cl. Only enable `produccion` (palena.sii.cl) after verifying the integration with SII and obtaining authorization.
+
+The upload sends only the chosen XML and required transport fields. HMLAB does not generate or verify signatures, reconcile XML against bills, or track tax acceptance. Verify the file and recipient before submitting, omit clinical details, retain the SII response and check TRACKID before retrying. A successful HTTP response alone cannot establish tax acceptance. Live SII submission remains unverified.
 
 ### Pricing
 
@@ -164,7 +159,7 @@ stateDiagram-v2
 - `TERMINADO` requires all activities to be finished.
 - `EN_DESPACHO` and `ENTREGADO` require a responsible party.
 - The transition date cannot be earlier than the last registered event.
-- State changes are persisted only after validation; `ENTREGADO` frees capacity.
+- State changes are persisted only after validation; `ENTREGADO` excludes a job from the active count.
 
 ### Other validated rules
 
@@ -220,7 +215,7 @@ flowchart TB
 | Controllers | [`src/controller/`](../src/controller) | Orchestrate form/work flows and state decisions over the repository. |
 | Repository | [`src/repository/`](../src/repository) | Data-access contract and implementation coordinating DAOs. |
 | Domain model | [`src/model/`](../src/model) | Entities, enums, validations, pricing, capacity, state machine, responsible-party rules. |
-| DAO | [`src/dao/`](../src/dao) | Parameterized SQL, row mapping, transactions, capacity locks, row locks. |
+| DAO | [`src/dao/`](../src/dao) | Parameterized SQL, row mapping, transactions, row locks. |
 | Config | [`src/config/`](../src/config) | MariaDB connection settings from environment variables. |
 | Legacy UI | [`src/ui/`](../src/ui) | Original macroquad desktop interface. Kept for reference; not started by `main.rs`. |
 
@@ -239,7 +234,6 @@ flowchart TB
 |:---|:---|:---|
 | `tokio::sync::Mutex<()>` write lock | `AppState::escritura` | Concurrent writes racing inside this server process. |
 | Hidden version fingerprint (FNV-1a) | `src/web/concurrency.rs` | Stale edit/delete/advance overwriting newer data. Mismatch returns `409 Conflict` or an error flash. |
-| MariaDB advisory lock `GET_LOCK('laboratorio_dental_capacidad', 10)` | Work insert transaction | Overbooking the 50/30/20/10 limits from simultaneous requests. |
 | `SELECT ... FOR UPDATE` row lock | Technician DAO operations | Concurrent technician assignment/replacement/removal on the same work. |
 | Foreign keys (`RESTRICT` + `CASCADE`) | MariaDB schema | Orphan records, invalid clinic/dentist/patient references; automatic cleanup of prosthesis/technician rows when a work is deleted. |
 
@@ -279,7 +273,7 @@ All routes except `/login` and static assets are protected by the session middle
 
 ### Authentication and session design
 
-- Credentials come from `LABORATORIO_ADMIN_USER` and `LABORATORIO_ADMIN_PASSWORD`; development defaults are `admin` / `123`.
+- The recovery username defaults to `admin`. Set `LABORATORIO_ADMIN_PASSWORD` before startup.
 - At startup the password is hashed with **Argon2** and kept in memory. It is **not stored in MariaDB**.
 - Successful login generates a 64-hex-character random session token from `rand`/`OsRng`.
 - Cookie: `lab_session=<token>; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800` (8 hours).
@@ -317,7 +311,7 @@ All routes except `/login` and static assets are protected by the session middle
 **Driver:** Rust `mysql` crate 26.  
 **Database name:** `laboratorio_dental`.
 
-The schema is the original schema. **No migrations are run by this repository**, and no seed script is included. The server expects the `laboratorio_dental` database and tables to exist.
+The base database and tables must already exist. Apply migration 001 manually.
 
 ### Entity-relationship overview
 
@@ -349,7 +343,6 @@ erDiagram
 
 - All queries use **parameterized statements** via the `mysql` crate; values are passed as parameters, not string-concatenated SQL.
 - Work creation, update, and deletion use **transactions**.
-- Work inserts take the capacity advisory lock and count active rows inside the transaction.
 - The composite foreign key `(dentista_id, clinica_id)` → `dentista(id, clinica_id)` guarantees at database level that the work dentist belongs to the work clinic.
 - Row mapping handles MariaDB typed `DATETIME` values (`Value::Date`) as well as string dates.
 - Each operation opens and closes its own connection (same model as the original application); there is no connection pool yet.
@@ -381,7 +374,7 @@ erDiagram
 git clone https://github.com/hansmmenares-del/HMLAB.git
 cd HMLAB
 
-# 2. (Recommended) Use a dedicated database user and admin password
+# 2. Configure the database account and recovery password
 export LABORATORIO_DB_HOST=localhost
 export LABORATORIO_DB_PORT=3306
 export LABORATORIO_DB_USER=hmlab
@@ -390,7 +383,10 @@ export LABORATORIO_DB_NAME=laboratorio_dental
 export LABORATORIO_ADMIN_USER=admin
 export LABORATORIO_ADMIN_PASSWORD='change-this-password'
 
-# 3. Build and start the server
+# 3. Apply once with a migration account, then start
+mariadb -h "$LABORATORIO_DB_HOST" -P "$LABORATORIO_DB_PORT" -u migration_user -p "$LABORATORIO_DB_NAME" < migrations/001_operaciones.sql
+mariadb -h "$LABORATORIO_DB_HOST" -P "$LABORATORIO_DB_PORT" -u migration_user -p "$LABORATORIO_DB_NAME" < migrations/002_arancel_y_laboratorio.sql
+mariadb -h "$LABORATORIO_DB_HOST" -P "$LABORATORIO_DB_PORT" -u migration_user -p "$LABORATORIO_DB_NAME" < migrations/003_secuencias_demo.sql
 cargo run --release
 ```
 
@@ -409,7 +405,7 @@ Presione Ctrl+C para detener el servidor.
 |:---|:---|
 | Local browser | `http://localhost:8080` |
 | Another device on the LAN | `http://<SERVER_LAN_IP>:8080` |
-| Login | `admin` / `123` (development defaults; override with environment variables) |
+| Login | Recovery admin or an account created in Accesos |
 | Stop server | `Ctrl+C` in the terminal, or `SIGTERM` |
 
 ### LAN checklist
@@ -425,9 +421,7 @@ Presione Ctrl+C para detener el servidor.
 
 | Topic | Current state |
 |:---|:---|
-| **Shared administrator account** | One admin credential for all staff. No per-user accounts, roles, or audit trail. Anyone with the credential can perform all operations. |
-| **Default credentials** | `admin` / `123` are development defaults. Change `LABORATORIO_ADMIN_PASSWORD` before real use. |
-| **Password storage** | Admin password is hashed with Argon2 in process memory at startup. It is not persisted in MariaDB. |
+| **Password storage** | Argon2 hashes for managed users in MariaDB. The recovery password comes from the environment. |
 | **Transport security** | Plain HTTP on the LAN. No TLS, no HSTS, cookie has no `Secure` flag. Use only on a trusted local network; never port-forward to the internet. |
 | **Sessions** | In memory, 8-hour lifetime, invalidated on logout and server restart. Restart logs out all users. |
 | **CSRF** | Protected POST forms require a per-session token. Login POST is not CSRF-protected. |
@@ -436,7 +430,7 @@ Presione Ctrl+C para detener el servidor.
 | **Activities/history** | Domain model includes history and activity logic, but the schema has no activity/history table. Work detail shows model history/activity data read-only; activity write methods are covered by unit tests. |
 | **Connection management** | One connection per operation; no pool. Adequate for a small LAN, not for high request rates. |
 | **Legacy code** | `src/ui` (macroquad desktop UI) remains compiled but inactive, so the dependency stays in `Cargo.toml`. |
-| **Database scripts** | No schema migration or seed scripts are included; the existing database must be provisioned separately. |
+| **Database scripts** | Migration 001 extends an existing HMLAB database. |
 
 ---
 
@@ -472,22 +466,17 @@ Presione Ctrl+C para detener el servidor.
 | Check | Result |
 |:---|:---|
 | `cargo check --all-targets` | **0 warnings, 0 errors** |
-| `cargo test` | **34 passed, 0 failed** |
+| `cargo test` | **35 passed, 0 failed** |
 | `cargo build` | Passed |
-| Live HTTP checks | Login/logout, session invalidation, CSRF rejection, CRUD for every entity, prices, capacities, state sequence, technician limits, concurrent edit conflict, concurrent clinic capacity, restart persistence |
-| Database state after tests | Original rows preserved; test rows removed |
 
-The automated domain tests cover pricing formulas, entity validations, sequential states, capacity limits, and technician rules. HTTP verification was run against the live server on `0.0.0.0:8080` with MariaDB 11.8.9.
 
 ---
 
 ## Roadmap
 
-- [ ] Per-user accounts with roles (admin, secretaría, técnico, transporte) and audit log.
 - [ ] HTTPS/TLS support and `Secure` cookies.
 - [ ] Database connection pool.
 - [ ] Activity and history persistence tables plus UI.
-- [ ] Schema migration and seed scripts.
 - [ ] Remove legacy `src/ui` and `macroquad` when the desktop UI is no longer needed.
 
 ---

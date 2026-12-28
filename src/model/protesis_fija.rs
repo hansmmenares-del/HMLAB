@@ -53,9 +53,9 @@ impl ProtesisFija {
             responsable_retiro,
         )?;
 
-        if !(1..=14).contains(&cantidad_unidades) {
+        if cantidad_unidades < 1 {
             return Err(ErrorDominio::validacion(
-                "La cantidad de unidades debe estar entre 1 y 14.",
+                "La cantidad de unidades debe ser positiva.",
             ));
         }
         validar_valor_unitario(valor_unitario)?;

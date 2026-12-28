@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Buscar por ID o nombre</h1>
+<form class="panel acciones" action="/buscar">
+<label class="campo">Entidad
+<select name="entidad">
+{% for e in ["Trabajos","Pacientes","Dentistas","Clínicas","Trabajadores"] %}
+<option {% if entidad==e %}selected{% endif %}>{{ e }}</option>
+{% endfor %}
+</select></label>
+<label class="campo">ID, nombre, código o ficha
+<input autofocus required name="q" value="{{ q }}" placeholder="Ej. 3892"></label>
+<button class="btn btn-primario">Buscar</button>
+</form>
+{% for t in datos %}
+<section class="panel">
+{% if t.Entidad == "Dentista" %}
+<h2>Dentista #{{ t.ID }} · {{ t.Dentista }}</h2>
+<p><strong>Clínica:</strong> {{ t["Clínica"] }} (ID {{ t["ID clínica"] }}) · {{ t["Dirección clínica"] }}</p>
+<p><strong>Teléfono:</strong> {{ t["Teléfono"] }}</p>
+{% if t.Pacientes %}<h3>Pacientes relacionados</h3><ul>{% for p in t.Pacientes %}<li>Paciente #{{ p.ID }} · {{ p.Paciente }} · ficha {{ p.Ficha }}</li>{% endfor %}</ul>{% endif %}
+{% if t.Trabajos %}<h3>Trabajos relacionados</h3><ul>{% for w in t.Trabajos %}<li><a href="/trabajos/{{ w.ID }}">Trabajo #{{ w.ID }} · {{ w.Trabajo }}</a> · {{ w.Estado }}</li>{% endfor %}</ul>{% endif %}
+{% elif t.Entidad == "Paciente" %}
+<h2>Paciente #{{ t.ID }} · {{ t.Paciente }}</h2>
+<p><strong>Ficha:</strong> {{ t.Ficha }}</p>
+{% if t.Trabajos %}<h3>Trabajos relacionados</h3><ul>{% for w in t.Trabajos %}<li><a href="/trabajos/{{ w.ID }}">Trabajo #{{ w.ID }} · {{ w.Trabajo }}</a> · {{ w.Estado }} · {{ w.Dentista }} · {{ w["Clínica"] }}</li>{% endfor %}</ul>{% endif %}
+{% elif t.Entidad == "Clínica" %}
+<h2>Clínica #{{ t.ID }} · {{ t["Clínica"] }}</h2>
+<p>{{ t["Dirección"] }} · {{ t["Comuna"] }} · {{ t["Teléfono"] }}</p>
+{% if t.Dentistas %}<h3>Dentistas</h3><ul>{% for d in t.Dentistas %}<li>Dentista #{{ d.ID }} · {{ d.Dentista }}</li>{% endfor %}</ul>{% endif %}
+{% if t.Pacientes %}<h3>Pacientes</h3><ul>{% for p in t.Pacientes %}<li>Paciente #{{ p.ID }} · {{ p.Paciente }} · ficha {{ p.Ficha }}</li>{% endfor %}</ul>{% endif %}
+{% if t.Trabajos %}<h3>Trabajos</h3><ul>{% for w in t.Trabajos %}<li><a href="/trabajos/{{ w.ID }}">Trabajo #{{ w.ID }} · {{ w.Trabajo }}</a> · {{ w.Estado }}</li>{% endfor %}</ul>{% endif %}
+{% elif t.Entidad == "Técnico" %}
+<h2>Técnico #{{ t.ID }} · {{ t.Trabajador }}</h2>
+<p><strong>Función:</strong> {{ t["Función"] }}</p>
+{% if t.Trabajos %}<h3>Trabajos asignados</h3><ul>{% for w in t.Trabajos %}<li><a href="/trabajos/{{ w.ID }}">Trabajo #{{ w.ID }} · {{ w.Trabajo }}</a> · {{ w.Estado }} · {{ w.Paciente }} · {{ w["Clínica"] }}</li>{% endfor %}</ul>{% endif %}
+{% elif t.Entidad == "Trabajo" %}
+<h2><a href="/trabajos/{{ t.ID }}">Trabajo #{{ t.ID }} · {{ t.Trabajo }}</a></h2>
+<p>{{ t.Tipo }} · {{ t.Estado }} · Paciente #{{ t["ID paciente"] }} {{ t.Paciente }} · Dentista #{{ t["ID dentista"] }} {{ t.Dentista }} · Clínica #{{ t["ID clínica"] }} {{ t["Clínica"] }}</p>
+<p>{{ t["Descripción"] }}</p>
+{% if t["Técnicos"] %}<p><strong>Técnicos:</strong>{% for w in t["Técnicos"] %} {{ w.Trabajador }} (#{{ w.ID }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% else %}
+<h2><a href="/trabajos/{{ t.ID }}">{{ t.Trabajo }} · {{ t.Paciente }}</a></h2>
+<p>Trabajo #{{ t.ID }} · Paciente #{{ t["ID paciente"] }} · Dentista #{{ t["ID dentista"] }} · Clínica #{{ t["ID clínica"] }} · {{ t.Fecha }} · {{ t.Estado }}</p>
+<p>{{ t["Descripción"] }}</p>
+{% endif %}
+</section>
+{% else %}{% if q %}Sin coincidencias.{% endif %}{% endfor %}
+{% endblock %}

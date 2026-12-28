@@ -14,15 +14,16 @@ pub struct DentistaDaoImpl {
 }
 
 impl DentistaDaoImpl {
-    const SQL_OBTENER_TODOS: &'static str = "SELECT id, nombre_completo, telefono FROM dentista";
+    const SQL_OBTENER_TODOS: &'static str =
+        "SELECT id, nombre_completo, telefono,receptor FROM dentista";
     const SQL_OBTENER_POR_CLINICA: &'static str =
-        "SELECT id, nombre_completo, telefono FROM dentista WHERE clinica_id = ?";
+        "SELECT id, nombre_completo, telefono,receptor FROM dentista WHERE clinica_id = ?";
     const SQL_OBTENER_POR_ID: &'static str =
-        "SELECT id, nombre_completo, telefono FROM dentista WHERE id = ?";
+        "SELECT id, nombre_completo, telefono,receptor FROM dentista WHERE id = ?";
     const SQL_INSERTAR: &'static str =
-        "INSERT INTO dentista (id, clinica_id, nombre_completo, telefono) VALUES (?, ?, ?, ?)";
+        "INSERT INTO dentista (id, clinica_id, nombre_completo, telefono,receptor) VALUES (?, ?, ?, ?, ?)";
     const SQL_ACTUALIZAR: &'static str =
-        "UPDATE dentista SET nombre_completo = ?, telefono = ? WHERE id = ?";
+        "UPDATE dentista SET nombre_completo = ?, telefono = ?,receptor=? WHERE id = ?";
     const SQL_ELIMINAR: &'static str = "DELETE FROM dentista WHERE id = ?";
 
     /// Crea el DAO con la configuración tomada del entorno.
@@ -36,9 +37,16 @@ impl DentistaDaoImpl {
         ConexionBD::conectar(&self.configuracion).map_err(PersistenciaError::from)
     }
 
-    fn construir(fila: (i32, String, Option<String>)) -> Result<Dentista, PersistenciaError> {
-        let (id, nombre, telefono) = fila;
-        Ok(Dentista::new(id, &nombre, telefono.as_deref())?)
+    fn construir(
+        fila: (i32, String, Option<String>, Option<String>),
+    ) -> Result<Dentista, PersistenciaError> {
+        let (id, nombre, telefono, json) = fila;
+        let mut d = Dentista::new(id, &nombre, telefono.as_deref())?;
+        if let Some(raw) = json {
+            d.receptor = serde_json::from_str(&raw)
+                .map_err(|_| PersistenciaError::base_datos("Receptor inválido"))?;
+        }
+        Ok(d)
     }
 }
 
@@ -53,7 +61,7 @@ impl DentistaDao for DentistaDaoImpl {
         (|| {
             let mut conexion = self.conectar()?;
             let filas = conexion
-                .query::<(i32, String, Option<String>), _>(Self::SQL_OBTENER_TODOS)
+                .query::<(i32, String, Option<String>, Option<String>), _>(Self::SQL_OBTENER_TODOS)
                 .map_err(PersistenciaError::from)?;
             filas
                 .into_iter()
@@ -67,7 +75,7 @@ impl DentistaDao for DentistaDaoImpl {
         (|| {
             let mut conexion = self.conectar()?;
             let filas = conexion
-                .exec::<(i32, String, Option<String>), _, _>(
+                .exec::<(i32, String, Option<String>, Option<String>), _, _>(
                     Self::SQL_OBTENER_POR_CLINICA,
                     (id_clinica,),
                 )
@@ -84,7 +92,7 @@ impl DentistaDao for DentistaDaoImpl {
         (|| {
             let mut conexion = self.conectar()?;
             let fila = conexion
-                .exec_first::<(i32, String, Option<String>), _, _>(
+                .exec_first::<(i32, String, Option<String>, Option<String>), _, _>(
                     Self::SQL_OBTENER_POR_ID,
                     (id,),
                 )
@@ -109,6 +117,7 @@ impl DentistaDao for DentistaDaoImpl {
                         id_clinica,
                         dentista.nombre_completo(),
                         telefono,
+                        serde_json::json!(dentista.receptor).to_string(),
                     ),
                 )
                 .map_err(PersistenciaError::from)?;
@@ -124,7 +133,12 @@ impl DentistaDao for DentistaDaoImpl {
             conexion
                 .exec_drop(
                     Self::SQL_ACTUALIZAR,
-                    (dentista.nombre_completo(), telefono, dentista.id()),
+                    (
+                        dentista.nombre_completo(),
+                        telefono,
+                        serde_json::json!(dentista.receptor).to_string(),
+                        dentista.id(),
+                    ),
                 )
                 .map_err(PersistenciaError::from)?;
             Ok(())

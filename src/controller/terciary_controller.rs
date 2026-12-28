@@ -1,7 +1,7 @@
 //! Controlador de asignación de técnicos a trabajos dentales.
 
 use crate::dao::PersistenciaError;
-use crate::model::{Trabajador, TrabajoBase, TrabajoDental};
+use crate::model::{Trabajador, TrabajoDental};
 use crate::repository::{LaboratorioRepository, LaboratorioRepositoryImpl};
 
 /// Controlador de la gestión de técnicos por trabajo.
@@ -88,17 +88,12 @@ impl TerciaryController {
             .unwrap_or_default()
     }
 
-    /// Texto de cantidad de técnicos asignados: `Técnicos asignados: n / 3`.
     pub fn etiqueta_cantidad(&self) -> String {
         let cantidad = self
             .trabajo_seleccionado()
             .map(|trabajo| trabajo.tecnicos().len())
             .unwrap_or(0);
-        format!(
-            "Técnicos asignados: {} / {}",
-            cantidad,
-            TrabajoBase::MAX_TECNICOS
-        )
+        format!("Técnicos asignados: {cantidad}")
     }
 
     /// Mensaje de estado o error.

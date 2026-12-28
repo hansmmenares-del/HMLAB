@@ -26,8 +26,8 @@ pub async fn index(
         let trabajadores = repositorio.obtener_trabajadores()?;
 
         let mut capacidad = CapacidadLaboratorio::new();
-        for trabajo in &trabajos {
-            capacidad.registrar_trabajo(trabajo.clone())?;
+        for trabajo in trabajos {
+            capacidad.registrar_trabajo(trabajo)?;
         }
         let activos = capacidad.contar_activos();
         let activos_fija = capacidad.contar_activos_por_tipo("FIJA")?;
@@ -40,11 +40,8 @@ pub async fn index(
         Ok(json!({
             "total_trabajos": capacidad.trabajos().len(),
             "activos": activos,
-            "max_activos": CapacidadLaboratorio::MAX_TRABAJOS_ACTIVOS,
             "activos_fija": activos_fija,
-            "max_fija": CapacidadLaboratorio::MAX_PROTESIS_FIJA,
             "activos_removible": activos_removible,
-            "max_removible": CapacidadLaboratorio::MAX_PROTESIS_REMOVIBLE,
             "clinicas": clinicas.len(),
             "dentistas": dentistas.len(),
             "pacientes": pacientes.len(),

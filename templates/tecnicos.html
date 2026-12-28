@@ -3,7 +3,7 @@
 <div class="encabezado">
   <div>
     <h1>Técnicos del trabajo {{ trabajo.codigo }}</h1>
-    <p class="muted">{{ trabajo.tipo }} · Estado: {{ trabajo.estado }} · Asignados: {{ asignados|length }} / 3</p>
+    <p class="muted">{{ trabajo.tipo }} · Estado: {{ trabajo.estado }} · Asignados: {{ asignados|length }}</p>
   </div>
   <a class="btn btn-secundario" href="/trabajos/{{ trabajo.id }}">Volver al trabajo</a>
 </div>
@@ -76,7 +76,7 @@
     </select>
     <button type="submit" class="btn btn-primario">Asignar</button>
   </form>
-  <p class="ayuda">Máximo 3 técnicos por trabajo. Solo se pueden asignar trabajadores con función TECNICO.</p>
+  <p class="ayuda">Solo se pueden asignar trabajadores con función TECNICO.</p>
   {% else %}
   <p class="muted">No se pueden modificar técnicos en el estado actual.</p>
   {% endif %}

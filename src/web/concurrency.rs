@@ -42,6 +42,7 @@ pub fn huella_clinica(clinica: &ClinicaDental) -> String {
 pub fn huella_dentista(dentista: &Dentista) -> String {
     huella(&[
         format!("id={}", dentista.id()),
+        format!("{:?}", dentista.receptor),
         format!("nombre={}", dentista.nombre_completo()),
         format!("telefono={}", dentista.telefono().unwrap_or("")),
     ])

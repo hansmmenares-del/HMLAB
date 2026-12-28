@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Consultas</h1>
+<form class="acciones panel">
+<select name="tabla" aria-label="Datos">
+{% for t in ["Trabajos","Pacientes","Dentistas","Clínicas","Trabajadores","Tarifas"] %}<option {% if tabla==t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+</select><button class="btn btn-primario">Consultar</button>
+</form>
+{% if datos %}
+<section id="informe" class="panel">
+<div class="grid-campos" id="filtros">
+<label class="campo">Buscar en todas las columnas<input id="texto" type="search"></label>
+{% if datos[0].Fecha %}<label class="campo">Retiro desde<input type="date" id="desde"></label><label class="campo">Hasta<input type="date" id="hasta"></label>{% endif %}
+{% if datos[0].Total %}<label class="campo">Total mínimo<input type="number" id="minimo"></label><label class="campo">Total máximo<input type="number" id="maximo"></label>{% endif %}
+</div>
+<div class="acciones">
+<strong id="resumen"></strong>
+<button class="btn" id="grafico">Mostrar gráfico</button>
+{% if datos[0].Trabajo %}<button class="btn btn-primario" id="facturar">Crear cuenta con selección</button>{% endif %}
+</div>
+<div hidden id="visual">
+<div class="acciones">
+<select id="tipoGrafico" aria-label="Gráfico"><option>Barras</option><option>Circular</option><option>Anillo</option></select>
+<label>Agrupar por <select id="grupo">{% for k in datos[0] %}<option {% if k=="Tipo" %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+<select id="medida" aria-label="Medida"><option>Cantidad</option>{% if datos[0].Total %}<option>Total CLP</option>{% endif %}</select>
+</div>
+<div class="rejilla-dos"><div id="figura"></div><div id="leyenda"></div></div>
+</div>
+<div style="overflow:auto">
+<table id="resultados">
+<thead><tr>{% if datos[0].Trabajo %}<th>Incluir</th>{% endif %}{% for k in datos[0] %}<th>{{ k }}<input type="search" size="10" data-filtro="{{ k }}" aria-label="{{ k }}"></th>{% endfor %}</tr></thead>
+<tbody>
+{% for fila in datos %}
+<tr>{% if fila.Trabajo %}<td><input aria-label="Incluir {{ fila.Trabajo }}" type="checkbox" value="{{ fila.ID }}"></td>{% endif %}
+{% for k in datos[0] %}<td data-k="{{ k }}">{% if k=="Trabajo" %}<a href="/trabajos/{{ fila.ID }}">{{ fila[k] }}</a>{% else %}{{ fila[k] if fila[k] is not none else "" }}{% endif %}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+{% else %}<p>Sin registros.</p>{% endif %}
+{% endblock %}

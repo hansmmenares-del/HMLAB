@@ -62,19 +62,7 @@ impl PrimaryController {
         self.capacidad_activa
     }
 
-    /// Capacidad máxima de trabajos activos del laboratorio.
-    pub fn capacidad_maxima(&self) -> usize {
-        crate::model::CapacidadLaboratorio::MAX_TRABAJOS_ACTIVOS
-    }
-
-    /// Texto de capacidad activa: `n / 50`.
-    pub fn etiqueta_capacidad(&self) -> String {
-        format!(
-            "{} / {}",
-            self.capacidad_activa,
-            self.capacidad_maxima()
-        )
-    }
+    pub fn etiqueta_capacidad(&self) -> String { self.capacidad_activa.to_string() }
 
     /// Texto con la cantidad de trabajos visibles según los filtros.
     pub fn total_visibles(&self) -> usize {

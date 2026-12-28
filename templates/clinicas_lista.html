@@ -32,7 +32,7 @@
         <td>{{ c.comuna }}</td>
         <td>{% if c.telefono %}{{ c.telefono }}{% else %}—{% endif %}</td>
         <td>{{ c.dentistas }}</td>
-        <td title="{% if c.codigos_activos %}Trabajos activos: {{ c.codigos_activos|join(', ') }}{% endif %}">{{ c.activos }} / {{ c.max_activos }}</td>
+        <td title="{% if c.codigos_activos %}Trabajos activos: {{ c.codigos_activos|join(', ') }}{% endif %}">{{ c.activos }}</td>
         <td class="acciones-celda">
           <a class="btn btn-small" href="/clinicas/{{ c.id }}/editar">Editar</a>
           <form method="post" action="/clinicas/{{ c.id }}/eliminar" class="en-linea" data-confirm="¿Eliminar la clínica {{ c.razon_social }}?">
